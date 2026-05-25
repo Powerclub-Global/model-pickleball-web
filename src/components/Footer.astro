@@ -1,0 +1,74 @@
+---
+import NewsletterForm from '~/components/forms/NewsletterForm.tsx';
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-32 border-t border-ink-800 bg-ink-950">
+  <div class="container-editorial py-20 grid gap-16 md:grid-cols-[1.2fr_1fr_1fr] md:gap-10">
+    <div>
+      <img
+        src="/assets/logos/model-pickleball-white.png"
+        alt="Model Pickleball"
+        class="h-10 w-auto mb-6"
+        loading="lazy"
+      />
+      <p class="eyebrow mb-3">Subscribe</p>
+      <p class="text-ink-200 mb-4 text-sm leading-relaxed max-w-sm">
+        Be the first to hear about events, castings, shows, giveaways, and exclusive invite-only access.
+      </p>
+      <NewsletterForm client:visible />
+    </div>
+
+    <div>
+      <p class="eyebrow mb-4">Tour 2026</p>
+      <ul class="space-y-3 text-ink-200">
+        <li><a href="/tour/new-york">New York — Sept 12</a></li>
+        <li><a href="/tour/los-angeles">Los Angeles — Oct 17</a></li>
+        <li><a href="/tour/miami">Miami — Nov 29</a></li>
+        <li><a href="/past-events">Past Events</a></li>
+      </ul>
+      <p class="eyebrow mb-4 mt-10">For</p>
+      <ul class="space-y-3 text-ink-200">
+        <li><a href="/for-models">Models</a></li>
+        <li><a href="/for-agencies">Agencies</a></li>
+        <li><a href="/for-brands">Brands</a></li>
+        <li><a href="/for-sponsors">Sponsors</a></li>
+        <li><a href="/for-media">Media</a></li>
+        <li><a href="/host-a-stop">Venues</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <p class="eyebrow mb-4">Connect</p>
+      <ul class="space-y-3 text-ink-200">
+        <li>
+          <a href="https://www.instagram.com/modelpickleballtournament" target="_blank" rel="noopener">
+            Instagram — @modelpickleballtournament
+          </a>
+        </li>
+        <li>
+          <a href="mailto:modelpickleball@gmail.com">modelpickleball@gmail.com</a>
+        </li>
+        <li><a href="/press">Press Kit</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/legal">Legal</a></li>
+      </ul>
+      <p class="eyebrow mb-4 mt-10">Powered by</p>
+      <a href="https://fusionfashionevents.com" target="_blank" rel="noopener" class="inline-block">
+        <img
+          src="/assets/logos/fusion-fashion-events-main-white.png"
+          alt="Fusion Fashion Events"
+          class="h-10 w-auto opacity-80 hover:opacity-100 transition-opacity"
+          loading="lazy"
+        />
+      </a>
+    </div>
+  </div>
+
+  <div class="border-t border-ink-800">
+    <div class="container-editorial py-6 flex flex-col md:flex-row gap-3 md:items-center md:justify-between text-xs text-ink-400 uppercase tracking-[0.25em]">
+      <p>© {year} Model Pickleball · a Fusion Fashion Events production</p>
+      <p>SPORT · STYLE · CULTURE</p>
+    </div>
+  </div>
+</footer>

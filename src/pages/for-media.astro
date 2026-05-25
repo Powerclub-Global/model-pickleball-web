@@ -1,0 +1,59 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import MediaForm from '~/components/forms/MediaForm.tsx';
+---
+
+<BaseLayout title="For Media" description="Apply for press credentials to cover the 2026 Model Pickleball Tour — NYC, LA, Miami.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">For Media</p>
+      <h1 class="mb-6 max-w-4xl">Cover the tour.<br /><span class="text-[var(--color-pink)]">Shape the scene.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Model Pickleball is covered by trade, lifestyle, and fashion press across each tour stop. We approve credentials based on outlet fit, audience, and deliverable quality.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Policy" title="Credentials &amp; Access">
+    <div class="max-w-3xl text-ink-200 leading-relaxed space-y-6">
+      <p>
+        Credentials are reviewed on a rolling basis and confirmed <strong>14 days before each event</strong>. We prioritize outlets with an existing fashion, sport, or Miami-lifestyle beat.
+      </p>
+      <p>
+        Approved credentials include:
+      </p>
+      <ul class="space-y-2 text-ink-300">
+        <li>— Event-day access (courtside + showcase areas)</li>
+        <li>— Dedicated photo/video zones</li>
+        <li>— Access to designated talent for scheduled interviews</li>
+        <li>— Pre-event press kit (logos, hi-res approved photography, player + designer bios)</li>
+      </ul>
+      <p class="text-ink-400 text-sm">
+        Photo/video embargo: event-day content may be published same-day. Long-form editorials require approval of final cuts 48 hours before publication.
+      </p>
+    </div>
+  </Section>
+
+  <Section eyebrow="Press Kit" title="Available Assets" class="bg-ink-900 border-y border-ink-800">
+    <div class="grid md:grid-cols-3 gap-6">
+      {[
+        ['Logo Pack', 'Black + white lockups, SVG + PNG, usage guide.'],
+        ['Photography', 'Hi-res cleared imagery from 2025 stops.'],
+        ['Boilerplate', 'Event + founder copy for drop-in use.'],
+      ].map(([h, body]) => (
+        <div class="border border-ink-800 bg-ink-950 p-8">
+          <h3 class="mb-3">{h}</h3>
+          <p class="text-ink-300 leading-relaxed text-sm">{body}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-8 text-ink-400 text-sm">Press kit delivered via email upon credential approval.</p>
+  </Section>
+
+  <Section eyebrow="Apply" title="Request Credentials.">
+    <div class="max-w-4xl">
+      <MediaForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

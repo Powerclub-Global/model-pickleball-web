@@ -1,0 +1,112 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import SponsorWall from '~/components/SponsorWall.astro';
+import TourCard from '~/components/TourCard.astro';
+import CountdownTimer from '~/components/CountdownTimer.tsx';
+import { TOUR_STOPS, FIRST_STOP_DATE_ISO, PAST_EVENTS } from '~/lib/events';
+---
+
+<BaseLayout title="Model Pickleball — Where Sport Meets Style">
+  <!-- HERO -->
+  <section class="relative overflow-hidden border-b border-ink-800">
+    <div class="absolute inset-0 pointer-events-none">
+      <img
+        src="/assets/photos/event-photo-g47a0109.jpg"
+        alt=""
+        class="w-full h-full object-cover opacity-30"
+        loading="eager"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-ink-950/40 via-ink-950/80 to-ink-950"></div>
+    </div>
+    <div class="relative container-editorial pt-24 pb-24 md:pt-32 md:pb-32">
+      <p class="rule-separator mb-8">2026 Nation-Wide Tour</p>
+      <h1 class="max-w-5xl">
+        Where elite sport<br />
+        <span class="text-[var(--color-pink)]">meets high-end style.</span>
+      </h1>
+      <p class="bulleted-run mt-8">
+        <span>Sport</span>
+        <span>Style</span>
+        <span>Culture</span>
+      </p>
+      <p class="mt-10 max-w-2xl text-lg text-ink-200 leading-relaxed">
+        The Model Pickleball Tour brings the worlds of sport and style together with premier tournaments in New York, Los Angeles, and Miami — featuring top modeling agencies, celebrity athletes, and signature fashion showcases. Competition as a cultural experience.
+      </p>
+      <div class="mt-12 flex flex-wrap gap-4">
+        <a href="/for-models" class="cta-primary">Play the Tour</a>
+        <a href="/for-brands" class="cta-ghost">Partner With Us</a>
+      </div>
+      <div class="mt-16 border-t border-ink-700 pt-10">
+        <CountdownTimer client:idle targetIso={FIRST_STOP_DATE_ISO} label="First stop — New York" />
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT IS -->
+  <Section eyebrow="What Is Model Pickleball" align="center">
+    <div class="max-w-3xl mx-auto text-center">
+      <h2 class="mb-8">Pickleball is the fastest-growing sport in the world.</h2>
+      <p class="text-xl text-ink-200 leading-relaxed mb-8">
+        Model Pickleball is where elite sport meets high-end style — bringing together top models, influencers, and industry trendsetters to create a one-of-a-kind experience.
+      </p>
+      <p class="bulleted-run justify-center">
+        <span>Top Agencies</span>
+        <span>Celebrity Athletes</span>
+        <span>Signature Fashion Showcases</span>
+        <span>Live Music</span>
+        <span>Brand Activations</span>
+      </p>
+    </div>
+  </Section>
+
+  <!-- TOUR -->
+  <Section eyebrow="The 2026 Tour" title="Three Cities. One Movement." class="border-t border-ink-800">
+    <div class="grid md:grid-cols-3 gap-6">
+      {TOUR_STOPS.map((stop, i) => <TourCard stop={stop} index={i} />)}
+    </div>
+  </Section>
+
+  <!-- AUDIENCE CTAS -->
+  <Section eyebrow="Join The Tour" title="Every role has a lane.">
+    <div class="grid md:grid-cols-3 lg:grid-cols-5 gap-4">
+      {[
+        { label: 'Models', href: '/for-models', desc: 'Play a stop. Get seen.' },
+        { label: 'Agencies', href: '/for-agencies', desc: 'Field a team.' },
+        { label: 'Brands', href: '/for-brands', desc: 'Activate on the court.' },
+        { label: 'Sponsors', href: '/for-sponsors', desc: 'Own a tier.' },
+        { label: 'Media', href: '/for-media', desc: 'Request credentials.' },
+      ].map((c) => (
+        <a
+          href={c.href}
+          class="group block border border-ink-800 bg-ink-900 p-8 hover:border-[var(--color-pink)] transition-colors"
+        >
+          <p class="eyebrow mb-3 group-hover:text-[var(--color-pink)] transition-colors">For</p>
+          <h3 class="mb-2 text-2xl">{c.label}</h3>
+          <p class="text-ink-300 text-sm leading-relaxed">{c.desc}</p>
+          <span class="inline-block mt-4 text-xs uppercase tracking-[0.25em] text-[var(--color-pink)]">Enter →</span>
+        </a>
+      ))}
+    </div>
+  </Section>
+
+  <!-- SPONSORS -->
+  <SponsorWall />
+
+  <!-- PAST -->
+  <Section eyebrow="Legacy" title="Built on real ground.">
+    <div class="grid md:grid-cols-2 gap-6">
+      {PAST_EVENTS.map((e) => (
+        <div class="border border-ink-800 bg-ink-900 p-8">
+          <p class="eyebrow mb-3 text-[var(--color-pink)]">{e.label}</p>
+          <h3 class="mb-2 text-3xl">{e.city} — {e.dateLabel}</h3>
+          <p class="text-ink-300 text-sm mb-3">{e.venue}</p>
+          <p class="text-ink-200 leading-relaxed">{e.note}</p>
+        </div>
+      ))}
+    </div>
+    <div class="mt-10">
+      <a href="/past-events" class="cta-ghost">See The Full Archive</a>
+    </div>
+  </Section>
+</BaseLayout>

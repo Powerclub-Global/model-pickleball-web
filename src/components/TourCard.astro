@@ -1,0 +1,37 @@
+---
+import type { TourStop } from '~/lib/events';
+
+interface Props {
+  stop: TourStop;
+  index: number;
+}
+
+const { stop, index } = Astro.props;
+---
+
+<article class="group relative overflow-hidden border border-ink-800 bg-ink-900">
+  <div class="aspect-[4/3] overflow-hidden">
+    <img
+      src={stop.venueImage}
+      alt={stop.venue}
+      class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+      loading="lazy"
+    />
+    <div class="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/20 to-transparent"></div>
+  </div>
+
+  <div class="relative p-8 md:p-10 -mt-24 md:-mt-32">
+    <p class="eyebrow mb-3 text-pink">{stop.heroLabel}</p>
+    <h3 class="text-4xl md:text-5xl mb-3">{stop.city}</h3>
+    <p class="bulleted-run mb-6">
+      <span>{stop.dateLabel}</span>
+      <span>{stop.venue}</span>
+    </p>
+    <p class="text-ink-200 mb-8 max-w-md leading-relaxed">{stop.venueBlurb}</p>
+    <div class="flex flex-wrap gap-3">
+      <a href={`/tour/${stop.slug}`} class="cta-primary text-xs">Details</a>
+      <a href="/for-models" class="cta-ghost text-xs">Play</a>
+    </div>
+    <p class="mt-6 text-ink-500 text-sm uppercase tracking-[0.25em]">{String(index + 1).padStart(2, '0')} / 03</p>
+  </div>
+</article>

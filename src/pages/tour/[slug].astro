@@ -1,0 +1,115 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import SponsorWall from '~/components/SponsorWall.astro';
+import { TOUR_STOPS } from '~/lib/events';
+
+export async function getStaticPaths() {
+  return TOUR_STOPS.map((stop) => ({
+    params: { slug: stop.slug },
+    props: { stop },
+  }));
+}
+
+const { stop } = Astro.props;
+
+const schedule = [
+  { time: '10:00 AM', label: 'Player check-in + warmup' },
+  { time: '11:00 AM', label: 'VIP Power Yoga + intro workshop' },
+  { time: '12:00 PM', label: 'Opening ceremony + agency introductions' },
+  { time: '12:30 PM', label: 'Round-robin tournament — doubles (women\'s + co-ed)' },
+  { time: '4:00 PM', label: 'Bracket-play finals' },
+  { time: '5:30 PM', label: 'Fusion Fashion Showcase + brand activations' },
+  { time: '7:30 PM', label: 'Awards + after-party' },
+];
+---
+
+<BaseLayout
+  title={`${stop.city} — ${stop.dateLabel}`}
+  description={`Model Pickleball ${stop.city}: ${stop.venueBlurb} — ${stop.dateLabel}.`}
+>
+  <!-- HERO -->
+  <section class="relative overflow-hidden border-b border-ink-800">
+    <div class="absolute inset-0">
+      <img src={stop.venueImage} alt={stop.venue} class="w-full h-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-b from-ink-950/50 via-ink-950/70 to-ink-950"></div>
+    </div>
+    <div class="relative container-editorial pt-28 pb-24 md:pt-40">
+      <p class="rule-separator mb-6 text-[var(--color-pink)]">{stop.heroLabel}</p>
+      <h1 class="mb-6">{stop.city}</h1>
+      <p class="bulleted-run mb-8">
+        <span>{stop.dateLabel}</span>
+        <span>{stop.venue}</span>
+      </p>
+      <p class="max-w-2xl text-xl text-ink-100 leading-relaxed">{stop.venueBlurb}</p>
+      <div class="mt-10 flex flex-wrap gap-4">
+        <a href="/for-models" class="cta-primary">Register to Play</a>
+        <a href="/for-brands" class="cta-ghost">Activate Here</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <Section eyebrow="Day-Of" title="The Format" subtitle="Tournament rounds interlaced with workshops, showcases, and brand moments. Built for both play and content.">
+    <div class="max-w-3xl">
+      <ol class="space-y-0 border-y border-ink-800">
+        {schedule.map((s) => (
+          <li class="grid grid-cols-[120px_1fr] gap-6 py-5 border-b border-ink-800 last:border-b-0">
+            <span class="font-display text-[var(--color-pink)] text-sm md:text-base tabular-nums tracking-tight uppercase">{s.time}</span>
+            <span class="text-ink-100">{s.label}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </Section>
+
+  <!-- VENUE DETAIL -->
+  <Section eyebrow="Venue" title={stop.venue} class="border-t border-ink-800 bg-ink-900">
+    <div class="grid md:grid-cols-2 gap-10 items-center">
+      <div class="aspect-[4/3] overflow-hidden border border-ink-800">
+        <img src={stop.venueImage} alt={stop.venue} class="w-full h-full object-cover" />
+      </div>
+      <div>
+        <p class="text-ink-200 text-lg leading-relaxed mb-6">{stop.venueBlurb}</p>
+        <ul class="space-y-2 text-ink-300">
+          <li>City: {stop.city}</li>
+          <li>Date: {stop.dateLabel}</li>
+          <li>Format: Doubles — women's + co-ed · players must represent an agency</li>
+        </ul>
+      </div>
+    </div>
+  </Section>
+
+  <!-- TICKETS + REGISTER -->
+  <Section eyebrow="Be In The Room" title="Watch, Play, Partner.">
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="border border-ink-800 bg-ink-900 p-8">
+        <p class="eyebrow mb-3 text-[var(--color-pink)]">Watch</p>
+        <h3 class="mb-3">Tickets</h3>
+        <p class="text-ink-300 mb-6 leading-relaxed text-sm">General admission + VIP tables via Eventbrite. Capacity is limited per stop.</p>
+        <a
+          href={stop.eventbriteUrl ?? 'https://www.eventbrite.com/o/fusion-fashion-events-55126693423'}
+          target="_blank"
+          rel="noopener"
+          class="cta-ghost text-xs"
+        >
+          Get Tickets
+        </a>
+      </div>
+      <div class="border border-ink-800 bg-ink-900 p-8">
+        <p class="eyebrow mb-3 text-[var(--color-pink)]">Play</p>
+        <h3 class="mb-3">Models &amp; Agencies</h3>
+        <p class="text-ink-300 mb-6 leading-relaxed text-sm">Register your interest — tour slots open ~60 days before each stop. Agencies can field full teams.</p>
+        <a href="/for-models" class="cta-ghost text-xs">Register to Play</a>
+      </div>
+      <div class="border border-ink-800 bg-ink-900 p-8">
+        <p class="eyebrow mb-3 text-[var(--color-pink)]">Partner</p>
+        <h3 class="mb-3">Brands &amp; Sponsors</h3>
+        <p class="text-ink-300 mb-6 leading-relaxed text-sm">Activate on the court. Title / Presenting / Court / Gifting tiers available for this stop.</p>
+        <a href="/for-brands" class="cta-ghost text-xs">Request Proposal</a>
+      </div>
+    </div>
+  </Section>
+
+  <SponsorWall />
+</BaseLayout>

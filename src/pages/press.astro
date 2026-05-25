@@ -1,0 +1,45 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import MediaForm from '~/components/forms/MediaForm.tsx';
+---
+
+<BaseLayout title="Press" description="Model Pickleball press center — credentials, kit, and past coverage.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">Press</p>
+      <h1 class="max-w-4xl">Stories from the court.</h1>
+    </div>
+  </section>
+
+  <Section eyebrow="Coverage">
+    <ul class="grid md:grid-cols-3 gap-4 text-ink-200">
+      {[
+        ['Florida Tennis', '2025'],
+        ['Miami and Beaches', '2025'],
+        ['WSVN Deco Drive', '2025'],
+        ['South Florida Digest', '2026'],
+        ['Fashion Trendsetter', '2025'],
+        ['Davinci Magazine', '2025'],
+      ].map(([name, year]) => (
+        <li class="border border-ink-800 bg-ink-900 p-6">
+          <p class="font-display text-lg">{name}</p>
+          <p class="eyebrow mt-1">{year}</p>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section eyebrow="Press Kit" title="Download Assets" class="bg-ink-900 border-y border-ink-800">
+    <p class="text-ink-200 text-lg max-w-2xl mb-6 leading-relaxed">
+      Request the press kit below — logo pack (SVG + PNG), hi-res cleared photography, boilerplate copy, and player/designer bios.
+    </p>
+    <a href="/contact" class="cta-primary">Request Press Kit</a>
+  </Section>
+
+  <Section eyebrow="Credentials" title="Apply for event access.">
+    <div class="max-w-4xl">
+      <MediaForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

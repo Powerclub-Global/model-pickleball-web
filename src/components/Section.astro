@@ -1,0 +1,24 @@
+---
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  align?: 'left' | 'center';
+  class?: string;
+}
+const { eyebrow, title, subtitle, align = 'left', class: klass = '' } = Astro.props;
+const alignClasses = align === 'center' ? 'items-center text-center' : 'items-start text-left';
+---
+
+<section class={`py-20 md:py-28 ${klass}`}>
+  <div class="container-editorial">
+    {(eyebrow || title || subtitle) && (
+      <header class={`flex flex-col ${alignClasses} mb-12`}>
+        {eyebrow && <p class="rule-separator mb-6">{eyebrow}</p>}
+        {title && <h2 class="max-w-4xl">{title}</h2>}
+        {subtitle && <p class="text-ink-300 max-w-2xl text-lg mt-6 leading-relaxed">{subtitle}</p>}
+      </header>
+    )}
+    <slot />
+  </div>
+</section>

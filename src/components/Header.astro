@@ -1,0 +1,74 @@
+---
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/tour/new-york', label: 'Tour' },
+  { href: '/about', label: 'About' },
+  { href: '/for-models', label: 'Play' },
+  { href: '/for-brands', label: 'Partner' },
+  { href: '/for-media', label: 'Press' },
+  { href: '/contact', label: 'Contact' },
+];
+const current = Astro.url.pathname;
+---
+
+<header class="sticky top-0 z-40 border-b border-ink-800 bg-ink-950/85 backdrop-blur supports-[backdrop-filter]:bg-ink-950/70">
+  <div class="container-editorial flex h-16 items-center justify-between md:h-20">
+    <a href="/" class="flex items-center gap-3">
+      <img
+        src="/assets/logos/model-pickleball-white.png"
+        alt="Model Pickleball"
+        class="h-8 w-auto md:h-10"
+        loading="eager"
+      />
+      <span class="sr-only">Model Pickleball</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden md:flex items-center gap-6">
+      {nav.map((item) => {
+        const active = current === item.href || (item.href !== '/' && current.startsWith(item.href));
+        return (
+          <a
+            href={item.href}
+            class:list={['text-xs uppercase tracking-[0.25em]', active ? 'text-pink' : 'text-ink-200 hover:text-pink']}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+
+    <a href="/for-models" class="hidden md:inline-flex cta-primary text-xs px-4 py-2">
+      Register
+    </a>
+
+    <button
+      type="button"
+      class="md:hidden inline-flex items-center justify-center w-10 h-10 border border-ink-600 text-ink-100"
+      aria-label="Open menu"
+      data-mobile-menu-trigger
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="hidden md:hidden" data-mobile-menu>
+    <nav aria-label="Mobile" class="container-editorial py-6 flex flex-col gap-5 border-t border-ink-800">
+      {nav.map((item) => (
+        <a href={item.href} class="text-sm uppercase tracking-[0.25em] text-ink-100">
+          {item.label}
+        </a>
+      ))}
+      <a href="/for-models" class="cta-primary w-fit text-xs px-4 py-2">Register</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const trigger = document.querySelector('[data-mobile-menu-trigger]');
+  const menu = document.querySelector('[data-mobile-menu]');
+  trigger?.addEventListener('click', () => {
+    menu?.classList.toggle('hidden');
+  });
+</script>

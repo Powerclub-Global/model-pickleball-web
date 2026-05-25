@@ -1,0 +1,40 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import VenueForm from '~/components/forms/VenueForm.tsx';
+---
+
+<BaseLayout title="Host a Tour Stop" description="Host Model Pickleball at your venue — court requirements, capacity, and submission.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">For Venues</p>
+      <h1 class="mb-6 max-w-4xl">Host the tour.<br /><span class="text-[var(--color-pink)]">Anchor your city.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Great host venues turn Model Pickleball into a local event. If your space fits the brief — fill the form. We'll reach out to tour our way in.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="What We Look For" title="The Brief">
+    <ul class="grid md:grid-cols-2 gap-5 max-w-4xl">
+      {[
+        '4+ pickleball courts (indoor or outdoor)',
+        'Capacity for 300+ attendees on event day',
+        'Urban-luxury aesthetic — modern, editorial, camera-ready',
+        'On-site F&B or nearby partner restaurant',
+        'Parking and/or public transit access',
+        'Clear pathway for a fashion showcase setup',
+        'Sound system or capacity to bring one in',
+        'Hours of operation flexibility on event day',
+      ].map((b) => (
+        <li class="border border-ink-800 bg-ink-900 p-6 text-ink-100 text-sm">— {b}</li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section eyebrow="Pitch" title="Tell us about your venue.">
+    <div class="max-w-4xl">
+      <VenueForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

@@ -1,0 +1,40 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import AgencyForm from '~/components/forms/AgencyForm.tsx';
+---
+
+<BaseLayout title="For Agencies" description="Field a team of models for the 2026 Model Pickleball Tour. Visibility across NYC, LA, and Miami.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">For Agencies</p>
+      <h1 class="mb-6 max-w-4xl">Field your team.<br /><span class="text-[var(--color-pink)]">Own your city.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Top-tier agencies anchor every Model Pickleball stop. We partner with signed rosters and give your models a stage, a story, and the content to run.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Participation" title="How It Works">
+    <div class="grid md:grid-cols-4 gap-6">
+      {[
+        ['01', 'Submit interest', 'Fill the form. We follow up within 3 business days with roster-upload instructions.'],
+        ['02', 'Build your roster', 'Submit up to 8 models per stop. Designate a captain.'],
+        ['03', 'Tour day', 'Warmup + workshop in the morning. Tournament rounds. Showcase. After-party.'],
+        ['04', 'Follow-on content', 'Full photo + video handed back within 14 days of each stop.'],
+      ].map(([n, h, body]) => (
+        <div class="border border-ink-800 bg-ink-900 p-8">
+          <p class="font-display text-[var(--color-pink)] text-2xl mb-3">{n}</p>
+          <h3 class="mb-3 text-xl">{h}</h3>
+          <p class="text-ink-300 leading-relaxed text-sm">{body}</p>
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section eyebrow="Submit Interest" title="Let's Talk Team.">
+    <div class="max-w-4xl">
+      <AgencyForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

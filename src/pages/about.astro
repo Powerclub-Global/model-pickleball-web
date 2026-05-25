@@ -1,0 +1,77 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+---
+
+<BaseLayout title="About" description="Model Pickleball is a cultural tournament produced by Fusion Fashion Events — Miami's premier experiential fashion production company.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">About</p>
+      <h1 class="mb-6 max-w-4xl">The tour that turned<br /><span class="text-[var(--color-pink)]">a sport into a scene.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Model Pickleball launched in Miami in 2025 and goes national in 2026 — three tour stops, twelve-plus agencies, and the industries that orbit them all in one place.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Produced By" title="Fusion Fashion Events">
+    <div class="grid md:grid-cols-[1.3fr_1fr] gap-12 items-center">
+      <div class="text-ink-200 text-lg leading-relaxed space-y-5">
+        <p>
+          <strong class="text-ink-50">Fusion Fashion Events</strong> is Miami's premier experiential fashion production company — specializing in high-energy runway shows, immersive art experiences, and brand activations that merge fashion, music, and art across Miami Swim Week, Art Basel, and other high-profile windows.
+        </p>
+        <p>
+          Model Pickleball is Fusion's most distinctive product: elite sport framed as high-end style, bringing together top models, influencers, and industry trendsetters into a single year-round cultural platform.
+        </p>
+        <p class="bulleted-run text-sm md:text-base mt-6">
+          <span>Runway Fashion</span>
+          <span>Live Music</span>
+          <span>Art</span>
+          <span>Sport</span>
+        </p>
+      </div>
+      <a href="https://fusionfashionevents.com" target="_blank" rel="noopener" class="block">
+        <img
+          src="/assets/logos/fusion-fashion-events-main-white.png"
+          alt="Fusion Fashion Events"
+          class="w-full max-w-md"
+        />
+        <p class="eyebrow mt-6 text-ink-400">Visit fusionfashionevents.com →</p>
+      </a>
+    </div>
+  </Section>
+
+  <Section eyebrow="Timeline" title="The Story So Far" class="bg-ink-900 border-y border-ink-800">
+    <ol class="max-w-3xl space-y-0 border-y border-ink-800">
+      {[
+        ['May 25 2025', 'Inaugural edition', 'Launched at Sip & Pickle (Wynwood Marketplace) as the official kickoff of Swim Week Miami 2025.'],
+        ['Nov 30 2025', 'Art Basel edition', 'Second Miami edition during Art Week, pulling in fashion, sport, and Basel overflow.'],
+        ['2026', 'Nation-wide tour', 'New York, Los Angeles, and Miami — all three stops under a single tour brand.'],
+      ].map(([date, label, body]) => (
+        <li class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 md:gap-10 py-6 border-b border-ink-800 last:border-b-0">
+          <span class="font-display text-[var(--color-pink)] text-sm uppercase tracking-wide">{date}</span>
+          <div>
+            <p class="eyebrow mb-1">{label}</p>
+            <p class="text-ink-200 leading-relaxed">{body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  <Section eyebrow="Team" title="The Principals">
+    <div class="grid md:grid-cols-3 gap-6">
+      {[
+        ['David Woods', 'Founder / Creative Lead', 'Self-taught Miami fashion designer and founder of the fashion label Tony Visions (est. 2015). Operates Vision Haus in Wynwood.'],
+        ['Christopher Frances', 'Co-Founder', 'Runs Monarch Models and Fusion Talent Management & Media alongside Fusion Fashion Events. Business + talent lead.'],
+        ['Kevin Zamora', 'Operations / Production', 'Leads event production, vendor coordination, and day-of execution for every stop.'],
+      ].map(([name, role, body]) => (
+        <div class="border border-ink-800 bg-ink-900 p-8">
+          <p class="eyebrow mb-2 text-[var(--color-pink)]">{role}</p>
+          <h3 class="mb-3 text-2xl">{name}</h3>
+          <p class="text-ink-300 leading-relaxed text-sm">{body}</p>
+        </div>
+      ))}
+    </div>
+  </Section>
+</BaseLayout>

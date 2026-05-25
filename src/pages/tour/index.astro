@@ -1,0 +1,27 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import TourCard from '~/components/TourCard.astro';
+import SponsorWall from '~/components/SponsorWall.astro';
+import { TOUR_STOPS } from '~/lib/events';
+---
+
+<BaseLayout title="The 2026 Tour" description="Three tour stops. New York, Los Angeles, Miami.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">The 2026 Tour</p>
+      <h1 class="max-w-4xl">Three Cities. <span class="text-[var(--color-pink)]">One Movement.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 mt-6 leading-relaxed">
+        September, October, November. Three stops. Every agency. Every brand. Every camera. The full season of Model Pickleball.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Stops">
+    <div class="grid md:grid-cols-3 gap-6">
+      {TOUR_STOPS.map((stop, i) => <TourCard stop={stop} index={i} />)}
+    </div>
+  </Section>
+
+  <SponsorWall />
+</BaseLayout>

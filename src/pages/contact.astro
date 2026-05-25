@@ -1,0 +1,41 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import ContactForm from '~/components/forms/ContactForm.tsx';
+---
+
+<BaseLayout title="Contact" description="General inquiries for the Model Pickleball Tour.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">Contact</p>
+      <h1 class="max-w-3xl">Let's Connect.</h1>
+      <p class="text-ink-200 text-lg mt-6 max-w-2xl leading-relaxed">
+        To contact us about becoming an official sponsor or a participating agency, please complete the form below or submit your inquiry to <a href="mailto:modelpickleball@gmail.com" class="text-[var(--color-pink)] hover:underline">modelpickleball@gmail.com</a>.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Submission Form">
+    <div class="max-w-4xl">
+      <ContactForm client:visible />
+    </div>
+  </Section>
+
+  <Section eyebrow="Quick Links" title="Already know your lane?" class="bg-ink-900 border-y border-ink-800">
+    <div class="grid md:grid-cols-3 gap-4">
+      {[
+        ['Models — Register', '/for-models'],
+        ['Agencies — Field a team', '/for-agencies'],
+        ['Brands — Request proposal', '/for-brands'],
+        ['Sponsors — Request deck', '/for-sponsors'],
+        ['Media — Request credentials', '/for-media'],
+        ['Venues — Host a stop', '/host-a-stop'],
+      ].map(([label, href]) => (
+        <a href={href} class="border border-ink-800 bg-ink-950 p-6 hover:border-[var(--color-pink)] transition-colors">
+          <span class="text-ink-100 font-medium">{label}</span>
+          <span class="block mt-1 eyebrow text-[var(--color-pink)]">Go →</span>
+        </a>
+      ))}
+    </div>
+  </Section>
+</BaseLayout>

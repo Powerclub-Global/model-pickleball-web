@@ -1,0 +1,79 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import BrandInquiryForm from '~/components/forms/BrandInquiryForm.tsx';
+
+const tiers = [
+  {
+    tier: 'Title',
+    range: '50K+ USD',
+    inclusions: ['Naming rights on the stop', 'Logo lockup across all creative', 'Keynote stage time', 'Branded fashion moment', 'VIP hospitality', 'Year-round IG co-brand posts'],
+  },
+  {
+    tier: 'Presenting',
+    range: '25K–50K USD',
+    inclusions: ['Court-side activation', 'Branded moment in the showcase', 'Models in your product', 'Hospitality allocation', 'Recap content'],
+  },
+  {
+    tier: 'Court',
+    range: '10K–25K USD',
+    inclusions: ['Single court naming', 'Branded swag in player kits', 'Logo placement on day-of signage', 'Recap content'],
+  },
+  {
+    tier: 'Gifting',
+    range: '5K–10K USD',
+    inclusions: ['In-kit product placement', 'Social mention in recap', 'Right to content use'],
+  },
+];
+---
+
+<BaseLayout title="For Brands" description="Activate on the Model Pickleball Tour. Court-side, fashion showcase, digital — built for brands with an audience to reach.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">For Brands</p>
+      <h1 class="mb-6 max-w-4xl">Activate where<br /><span class="text-[var(--color-pink)]">culture is made.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Three tour stops. Thousands in live attendance. Hundreds of thousands in post-event content. Models, media, and the industries that buy from them — all in one frame.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Audience" title="Who's in the room.">
+    <div class="grid md:grid-cols-4 gap-6">
+      {[
+        ['Models', 'Top agencies — Ford, Next, Elite, Select, and more'],
+        ['Creators', 'Fashion, lifestyle, and sport creators with verified audiences'],
+        ['Industry', 'Designers, buyers, casting directors, agents'],
+        ['Media', 'Trade and lifestyle press covering every stop'],
+      ].map(([h, body]) => (
+        <div class="border border-ink-800 bg-ink-900 p-8">
+          <h3 class="mb-3 text-xl">{h}</h3>
+          <p class="text-ink-300 leading-relaxed text-sm">{body}</p>
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section eyebrow="Partnership" title="Tier Matrix" class="bg-ink-900 border-y border-ink-800">
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {tiers.map((t) => (
+        <div class="border border-ink-800 bg-ink-950 p-8">
+          <p class="eyebrow mb-2 text-[var(--color-pink)]">{t.range}</p>
+          <h3 class="mb-4 text-2xl">{t.tier}</h3>
+          <ul class="space-y-2 text-ink-300 text-sm">
+            {t.inclusions.map((i) => <li>— {i}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <p class="mt-8 text-ink-400 text-sm max-w-2xl">
+      Custom scopes welcome. Multi-stop packages reduce per-stop cost. Non-endemic categories (auto, spirits, wellness) get priority placement.
+    </p>
+  </Section>
+
+  <Section eyebrow="Request" title="Let's build the activation.">
+    <div class="max-w-4xl">
+      <BrandInquiryForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

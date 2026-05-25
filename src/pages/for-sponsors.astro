@@ -1,0 +1,32 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import BrandInquiryForm from '~/components/forms/BrandInquiryForm.tsx';
+---
+
+<BaseLayout title="For Sponsors" description="Own a tier of the 2026 Model Pickleball Tour. Title, Presenting, Court, and Gifting partnerships available.">
+  <section class="border-b border-ink-800 py-24 md:py-32">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">For Sponsors</p>
+      <h1 class="mb-6 max-w-4xl">Own the moment.<br /><span class="text-[var(--color-pink)]">Anchor the scene.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Sponsorship at Model Pickleball is a cultural stake, not a logo placement. Tour-wide, stop-specific, and custom scopes — built around your brand narrative.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Deck" title="Get the Sponsorship Package" class="bg-ink-900 border-y border-ink-800">
+    <div class="max-w-2xl">
+      <p class="text-ink-200 text-lg leading-relaxed mb-6">
+        Request the 2026 Model Pickleball Sponsorship Deck — tier pricing, full audience breakdown, activation case studies from 2025, and projected reach.
+      </p>
+      <p class="text-ink-400 text-sm">Deck sent within 1 business day of submitting the form.</p>
+    </div>
+  </Section>
+
+  <Section eyebrow="Inquiry" title="Tell us what you're building.">
+    <div class="max-w-4xl">
+      <BrandInquiryForm client:visible sponsor={true} />
+    </div>
+  </Section>
+</BaseLayout>

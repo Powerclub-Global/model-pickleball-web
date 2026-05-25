@@ -1,0 +1,56 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import ModelRegistrationForm from '~/components/forms/ModelRegistrationForm.tsx';
+---
+
+<BaseLayout title="Play the Tour" description="Register as a model to play Model Pickleball — NYC, LA, Miami. Agency or free-agent.">
+  <section class="relative border-b border-ink-800 py-24 md:py-32">
+    <div class="absolute inset-0 opacity-30">
+      <img src="/assets/photos/event-photo-g47a0445.jpg" alt="" class="w-full h-full object-cover" />
+    </div>
+    <div class="relative container-editorial">
+      <p class="rule-separator mb-6">For Models</p>
+      <h1 class="mb-6 max-w-4xl">Be on the court<br /><span class="text-[var(--color-pink)]">and in the story.</span></h1>
+      <p class="max-w-2xl text-lg text-ink-100 leading-relaxed">
+        Every tour stop features top modeling agencies, celebrity athletes, and a signature fashion showcase. Whether you're signed or flying solo, there's a lane.
+      </p>
+    </div>
+  </section>
+
+  <Section eyebrow="Why Play">
+    <div class="grid md:grid-cols-3 gap-6">
+      {[
+        ['Exposure', 'Industry buyers, agents, and creators watching every match. Content from the day is published across Fusion and sponsor channels.'],
+        ['Community', 'Meet the people shaping the next year of modeling, sport, and culture. Not a casting — a scene.'],
+        ['Fashion moment', 'Court kits styled by Fusion. Signature showcase mid-day puts you in front of the room.'],
+      ].map(([h, body]) => (
+        <div class="border border-ink-800 bg-ink-900 p-8">
+          <p class="eyebrow mb-3 text-[var(--color-pink)]">Benefit</p>
+          <h3 class="mb-3">{h}</h3>
+          <p class="text-ink-300 leading-relaxed text-sm">{body}</p>
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section eyebrow="Format" title="League Rules" class="bg-ink-900 border-y border-ink-800">
+    <div class="max-w-3xl text-xl text-ink-100 leading-relaxed space-y-6">
+      <p>
+        Our tournaments are currently <strong class="text-[var(--color-pink)]">doubles — women's and co-ed</strong>. Players must be representing an agency.
+      </p>
+      <p>
+        If you are not signed, you can submit for the opportunity to join a <strong class="text-[var(--color-pink)]">free-agent pool</strong> to be drafted by an agency team with proper notice.
+      </p>
+      <p class="text-ink-300 text-base">
+        Pickleball experience isn't required — we run a warmup + intro workshop before every stop. What matters is showing up, playing hard, and being a good teammate.
+      </p>
+    </div>
+  </Section>
+
+  <Section eyebrow="Register" title="Sign Me Up.">
+    <div class="max-w-4xl">
+      <ModelRegistrationForm client:visible />
+    </div>
+  </Section>
+</BaseLayout>

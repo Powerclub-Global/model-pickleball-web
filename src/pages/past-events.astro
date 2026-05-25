@@ -1,0 +1,61 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import Section from '~/components/Section.astro';
+import { PAST_EVENTS } from '~/lib/events';
+
+const galleryPhotos = [
+  '/assets/photos/event-photo-g47a0109.jpg',
+  '/assets/photos/event-photo-g47a0445.jpg',
+  '/assets/photos/event-photo-dsc6578.jpg',
+];
+---
+
+<BaseLayout title="Past Events" description="Model Pickleball's 2025 run — Miami inaugural, Art Basel edition, and the road to the 2026 national tour.">
+  <section class="border-b border-ink-800 py-24">
+    <div class="container-editorial">
+      <p class="rule-separator mb-6">Archive</p>
+      <h1 class="max-w-3xl">The Ground We've Broken.</h1>
+    </div>
+  </section>
+
+  <Section eyebrow="Gallery" align="left">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+      {galleryPhotos.map((src) => (
+        <div class="aspect-[4/5] overflow-hidden">
+          <img src={src} alt="" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
+        </div>
+      ))}
+    </div>
+  </Section>
+
+  <Section eyebrow="Editions" title="2025 Recap" class="bg-ink-900 border-y border-ink-800">
+    <div class="grid md:grid-cols-2 gap-6">
+      {PAST_EVENTS.map((e) => (
+        <article class="border border-ink-800 bg-ink-950 p-8">
+          <p class="eyebrow mb-3 text-[var(--color-pink)]">{e.label}</p>
+          <h3 class="mb-3 text-3xl">{e.city} · {e.dateLabel}</h3>
+          <p class="text-ink-300 text-sm mb-4">{e.venue}</p>
+          <p class="text-ink-200 leading-relaxed">{e.note}</p>
+        </article>
+      ))}
+    </div>
+  </Section>
+
+  <Section eyebrow="Press" title="Coverage">
+    <ul class="grid md:grid-cols-2 gap-4 text-ink-200">
+      {[
+        ['Florida Tennis', 'Pickleball and models featured at Swim Week Miami', 'https://floridatennis.com/blogs/pickleball-news/pickleball-and-models-to-be-featured-at-swim-week-miami'],
+        ['Miami and Beaches', 'Model Pickleball Miami listing', 'https://www.miamiandbeaches.com/event/model-pickleball-miami/35633'],
+        ['WSVN Deco Drive', 'Fusion Fashion brings Art Week experience to Hard Rock Hotel', 'https://wsvn.com/entertainment/fusion-fashion-brings-art-week-experience-to-hard-rock-hotel/'],
+        ['South Florida Digest', 'Fusion Swim Week 2026 preview', 'https://southfloridadigest.com/fusion-swim-week-2026-miami/'],
+        ['Fashion Trendsetter', 'Fusion Swim Week Miami 2025', 'https://www.fashiontrendsetter.com/v2/2025/06/10/fusion-swim-week-miami-2025/'],
+        ['Davinci Magazine', 'Fusion Fashion Events — South Florida fashion leader', 'https://davincimagazine.com/fusion-fashion-events-south-florida-fashion-leader/'],
+      ].map(([outlet, title, href]) => (
+        <li class="border border-ink-800 bg-ink-900 p-6">
+          <p class="eyebrow mb-1">{outlet}</p>
+          <a href={href} target="_blank" rel="noopener" class="text-ink-100 hover:text-[var(--color-pink)]">{title} →</a>
+        </li>
+      ))}
+    </ul>
+  </Section>
+</BaseLayout>
