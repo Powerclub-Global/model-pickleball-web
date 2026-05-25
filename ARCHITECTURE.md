@@ -30,6 +30,22 @@ This section overrides specific claims in the original v1 draft. Read this befor
 
 - Frontend refactor of `src/lib/events.ts` → split into `events.ts` + `events.bootstrap.ts`, env-gated API loader with bootstrap fallback. Build green. **No backend dependency.** Safe to merge regardless of how the backend questions resolve.
 
+### Day-2 corrections (2026-05-26) — pcg-cc-mcp convention discovery
+
+After reading `pcg-cc-mcp/CLAUDE.md` and `.claude/rules/{git-workflow,database}.md`, several points above need refinement:
+
+1. **UUIDs are TEXT, not BLOB(16) for new tables.** `.claude/rules/database.md` says: "New columns: use TEXT format for UUIDs." Only legacy tables (`users.id`, `project_members.user_id`, `organization_members.user_id`) still use BLOB. New MP tables must use `id TEXT PRIMARY KEY`. The `DbUuid` type decodes both transparently but encodes as TEXT.
+2. **Migration filename uses today's date, not future.** Convention: `YYYYMMDDhhmmss_description.sql`. Today's MP core migration = `20260526000000_model_pickleball_core.sql`, kept in `crates/db/migrations/`.
+3. **Status / tier enums use CHECK constraints, not application-layer validation.** Pattern: `status TEXT NOT NULL CHECK (status IN ('draft','announced','live','completed','archived'))`.
+4. **Every FK column gets an explicit index.** Convention from database.md: "Add indexes for ALL foreign key columns and frequently-queried fields."
+5. **Soft delete is the default for delete-able rows.** `deleted_at TEXT` nullable column; all SELECTs must filter `WHERE deleted_at IS NULL`.
+6. **After any migration is added, regenerate the SQLx cache:** `flox activate -- cargo sqlx prepare --workspace`, then commit the `.sqlx/` directory.
+7. **All build/check commands run inside flox.** Wrap with `flox activate --` (or be inside a `flox activate` shell). Affects every command in the §11 directive.
+
+The translation table in the "Implications" bullet above is therefore corrected: **UUID → TEXT** (not BLOB(16)), and migrations must follow pcg-cc-mcp's own filename + cache-regeneration workflow.
+
+A first-draft SQLite schema for the §4.1 core tables is in `docs/schema-draft-phase1.sql` — ready for Auri's red pen.
+
 ---
 
 ## 0. Executive Summary
