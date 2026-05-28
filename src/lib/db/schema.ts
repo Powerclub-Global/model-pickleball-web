@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, uniqueIndex, primaryKey } from 'drizzle-orm/sqlite-core';
 
 const nowMs = sql`(unixepoch() * 1000)`;
 
@@ -123,5 +123,127 @@ export const mpTagEvents = sqliteTable(
   },
   (t) => ({
     streamOccurredIdx: index('mp_tag_events_stream_occurred_idx').on(t.streamId, t.occurredAt),
+  }),
+);
+
+// ============================================================================
+// Shopping engine (ARCHITECTURE.md §9)
+// ============================================================================
+
+export const mpBrand = sqliteTable('mp_brand', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  contactEmail: text('contact_email'),
+  shopifyDomain: text('shopify_domain'),
+  shopifyStorefrontToken: text('shopify_storefront_token'),
+  tier: text('tier', { enum: ['title', 'presenting', 'court', 'gifting'] }),
+  createdAt: integer('created_at').notNull().default(nowMs),
+});
+
+export const mpModel = sqliteTable('mp_model', {
+  id: text('id').primaryKey(),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
+  stageName: text('stage_name'),
+  agency: text('agency'),
+  email: text('email'),
+  phone: text('phone'),
+  measurements: text('measurements'),
+  socials: text('socials'),
+  socialStats: text('social_stats'),
+  availability: text('availability'),
+  status: text('status', { enum: ['prospect', 'confirmed', 'alumni'] })
+    .notNull()
+    .default('prospect'),
+  createdAt: integer('created_at').notNull().default(nowMs),
+});
+
+export const mpCollection = sqliteTable(
+  'mp_collection',
+  {
+    id: text('id').primaryKey(),
+    brandId: text('brand_id')
+      .notNull()
+      .references(() => mpBrand.id),
+    eventId: text('event_id').references(() => mpEvents.id),
+    name: text('name').notNull(),
+    uploadedAt: integer('uploaded_at'),
+    createdAt: integer('created_at').notNull().default(nowMs),
+  },
+  (t) => ({
+    brandIdx: index('mp_collection_brand_idx').on(t.brandId),
+    eventIdx: index('mp_collection_event_idx').on(t.eventId),
+  }),
+);
+
+export const mpPiece = sqliteTable('mp_piece', {
+  id: text('id').primaryKey(),
+  collectionId: text('collection_id')
+    .notNull()
+    .references(() => mpCollection.id),
+  name: text('name').notNull(),
+  shopifyProductId: text('shopify_product_id'),
+  shopifyVariantId: text('shopify_variant_id'),
+  thumbnailUrl: text('thumbnail_url'),
+  priceCents: integer('price_cents'),
+  createdAt: integer('created_at').notNull().default(nowMs),
+});
+
+export const mpLook = sqliteTable(
+  'mp_look',
+  {
+    id: text('id').primaryKey(),
+    eventId: text('event_id')
+      .notNull()
+      .references(() => mpEvents.id),
+    ordinal: integer('ordinal').notNull(),
+    modelId: text('model_id')
+      .notNull()
+      .references(() => mpModel.id),
+    notes: text('notes'),
+    createdAt: integer('created_at').notNull().default(nowMs),
+  },
+  (t) => ({
+    eventOrdinalIdx: index('mp_look_event_ordinal_idx').on(t.eventId, t.ordinal),
+  }),
+);
+
+export const mpLookPiece = sqliteTable(
+  'mp_look_piece',
+  {
+    lookId: text('look_id')
+      .notNull()
+      .references(() => mpLook.id),
+    pieceId: text('piece_id')
+      .notNull()
+      .references(() => mpPiece.id),
+    ordinal: integer('ordinal').notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.lookId, t.pieceId] }),
+  }),
+);
+
+export const mpPieceAppearance = sqliteTable(
+  'mp_piece_appearance',
+  {
+    id: text('id').primaryKey(),
+    streamId: text('stream_id')
+      .notNull()
+      .references(() => mpStreams.id),
+    lookId: text('look_id').references(() => mpLook.id),
+    pieceId: text('piece_id')
+      .notNull()
+      .references(() => mpPiece.id),
+    modelId: text('model_id')
+      .notNull()
+      .references(() => mpModel.id),
+    startedAt: integer('started_at').notNull(),
+    endedAt: integer('ended_at'),
+    vodStartMs: integer('vod_start_ms'),
+    vodEndMs: integer('vod_end_ms'),
+  },
+  (t) => ({
+    streamStartIdx: index('mp_piece_appearance_stream_start_idx').on(t.streamId, t.startedAt),
   }),
 );
