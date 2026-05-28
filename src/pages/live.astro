@@ -1,0 +1,53 @@
+---
+// SSR — needs to query Prisma + Cloudflare for initial state
+export const prerender = false;
+
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import { LiveDashboard } from '~/components/live/LiveDashboard';
+import { OffAirHero } from '~/components/live/OffAirHero';
+import { ReplaysGrid } from '~/components/live/ReplaysGrid';
+import { SimulcastRail } from '~/components/live/SimulcastRail';
+import { getLiveState } from '@/lib/live-state';
+import { listRecordings } from '@/lib/cloudflare-stream';
+import { liveConfig } from '@/config/live';
+
+async function safeListRecordings(liveInputId: string) {
+  if (!liveInputId) return [];
+  try {
+    return await listRecordings(liveInputId, 8);
+  } catch (err) {
+    console.warn('[live] listRecordings failed:', err);
+    return [];
+  }
+}
+
+const [state, recordings] = await Promise.all([
+  getLiveState(),
+  safeListRecordings(liveConfig.liveInputId),
+]);
+
+const hasLiveShow = state.show?.status === 'LIVE';
+---
+
+<BaseLayout
+  title="Live · Model Pickleball"
+  description="Watch Model Pickleball live. Runway crossovers, court-to-couture moments, and looks dropping into the shopping rail as designers walk."
+>
+  {hasLiveShow ? (
+    <LiveDashboard
+      client:load
+      initialState={state}
+      customerSubdomain={liveConfig.customerSubdomain}
+      fallbackLiveInputId={liveConfig.liveInputId}
+    />
+  ) : (
+    <OffAirHero client:load nextShow={state.next_show} />
+  )}
+
+  <SimulcastRail />
+
+  <ReplaysGrid
+    recordings={recordings}
+    customerSubdomain={liveConfig.customerSubdomain}
+  />
+</BaseLayout>

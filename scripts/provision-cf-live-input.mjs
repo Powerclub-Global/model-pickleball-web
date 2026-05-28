@@ -80,9 +80,9 @@ if (!res.ok || !json.success) {
 
 const input = json.result;
 const uid = input.uid;
-const customerCode = input.uid; // playback uses uid; customer subdomain comes from /accounts/.../stream/keys
 // Cloudflare doesn't return the customer subdomain on this call — pull it
-// from the existing FFE config or from the dashboard. We'll print a hint.
+// from the existing FFE config or from the dashboard. We'll print a hint
+// below pointing at FFE's customer subdomain (same Cloudflare account).
 
 console.log("\n✓ Created Live Input");
 console.log("  Name:       ", inputName);
