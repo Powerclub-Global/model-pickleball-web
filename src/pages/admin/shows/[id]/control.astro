@@ -1,0 +1,322 @@
+---
+export const prerender = false;
+
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import AdminShell from '~/components/admin/AdminShell.astro';
+import { prisma } from '@/lib/prisma';
+import { ChevronLeft, Radio, X, ShoppingBag, Pin } from 'lucide-react';
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/admin/shows');
+
+const show = await prisma.show.findUnique({
+  where: { id },
+  include: {
+    segments: {
+      orderBy: { order: 'asc' },
+      include: {
+        brand: {
+          include: {
+            products: {
+              where: { status: { in: ['ACTIVE', 'SOLD_OUT', 'DRAFT'] } },
+              orderBy: { name: 'asc' },
+            },
+          },
+        },
+      },
+    },
+    pinned_products: {
+      where: { unpinned_at: null },
+      orderBy: { pinned_at: 'desc' },
+      include: { product: { include: { brand: true } } },
+    },
+  },
+});
+
+if (!show) return new Response('Show not found', { status: 404 });
+
+const isLive = show.status === 'LIVE';
+
+function fmtPrice(cents: number, currency: string) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+  }).format(cents / 100);
+}
+---
+
+<AdminLayout title={`Live · ${show.title}`}>
+  <AdminShell focus>
+    <div class="min-h-screen bg-black text-ink-50">
+      {/* Top bar */}
+      <div class="sticky top-0 z-20 bg-black border-b border-ink-800 px-6 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <a
+            href={`/admin/shows/${show.id}`}
+            class="text-ink-300 hover:text-ink-50"
+            aria-label="Back to show"
+          >
+            <ChevronLeft size={18} />
+          </a>
+          <div class="min-w-0">
+            <p class="font-mono tracking-widest text-[9px] text-ink-400 uppercase">
+              Live control
+            </p>
+            <p class="font-display text-lg leading-none truncate uppercase">
+              {show.title}
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          {isLive ? (
+            <>
+              <span class="inline-flex items-center gap-1.5 font-mono tracking-widest text-[10px] uppercase bg-pink text-ink-950 px-3 py-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-ink-950 animate-pulse"></span>
+                On air
+              </span>
+              <form method="POST" action={`/api/admin/shows/${show.id}`}>
+                <input type="hidden" name="_action" value="set-status" />
+                <input type="hidden" name="status" value="ENDED" />
+                <button
+                  type="submit"
+                  class="font-mono tracking-widest text-[10px] uppercase border border-ink-800 text-ink-200 hover:border-pink hover:text-pink px-4 py-1.5 transition-colors"
+                >
+                  End show
+                </button>
+              </form>
+            </>
+          ) : (
+            <form method="POST" action={`/api/admin/shows/${show.id}`}>
+              <input type="hidden" name="_action" value="set-status" />
+              <input type="hidden" name="status" value="LIVE" />
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 font-mono tracking-widest text-[10px] uppercase bg-pink text-ink-950 px-4 py-1.5 hover:bg-pink-muted transition-colors"
+              >
+                <Radio size={12} /> Go live
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_360px]">
+        {/* Brand blocks (left) */}
+        <div class="p-6 lg:p-10">
+          <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase mb-6">
+            Lineup
+          </p>
+
+          {show.segments.length === 0 ? (
+            <div class="border border-ink-800 bg-ink-900 p-8 text-center">
+              <p class="font-display text-xl text-ink-50 mb-2 uppercase">No segments scheduled</p>
+              <p class="text-ink-300 text-sm mb-4">
+                Add segments on the show page to pin products from those brands here.
+              </p>
+              <a
+                href={`/admin/shows/${show.id}`}
+                class="font-mono tracking-widest text-[10px] uppercase text-pink hover:underline"
+              >
+                Edit show →
+              </a>
+            </div>
+          ) : (
+            <div class="space-y-8">
+              {show.segments.map((seg, i) => (
+                <section class="border border-ink-800 bg-ink-900">
+                  <header class="px-5 py-4 border-b border-ink-800 flex items-center justify-between">
+                    <div>
+                      <p class="font-mono tracking-widest text-[9px] text-ink-400 uppercase">
+                        Block {String(i + 1).padStart(2, '0')} ·{' '}
+                        {new Date(seg.starts_at).toLocaleTimeString('en-US', {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                      <p class="font-display text-xl text-ink-50 leading-tight uppercase">
+                        {seg.brand.name}
+                      </p>
+                    </div>
+                    <span class="font-mono tracking-widest text-[10px] text-ink-400 uppercase">
+                      {seg.brand.products.length} product{seg.brand.products.length === 1 ? '' : 's'}
+                    </span>
+                  </header>
+
+                  {seg.brand.products.length === 0 ? (
+                    <div class="p-5 text-ink-300 text-sm">
+                      No products for this brand yet.
+                    </div>
+                  ) : (
+                    <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-ink-800">
+                      {seg.brand.products.map((p) => {
+                        const primaryImg = p.image_urls[0];
+                        const isSoldOut = p.status === 'SOLD_OUT';
+                        return (
+                          <div class="p-4 flex gap-4">
+                            <div class="w-20 h-20 bg-black border border-ink-800 flex-shrink-0 overflow-hidden relative">
+                              {primaryImg ? (
+                                <img
+                                  src={primaryImg}
+                                  alt={p.name}
+                                  class="absolute inset-0 h-full w-full object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div class="h-full w-full flex items-center justify-center text-ink-400">
+                                  <ShoppingBag size={20} />
+                                </div>
+                              )}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                              <p class="font-display text-base text-ink-50 leading-tight truncate">
+                                {p.name}
+                              </p>
+                              <p class="font-mono tracking-widest text-[9px] text-ink-400 uppercase mt-1">
+                                {fmtPrice(p.price_cents, p.currency)}
+                                {isSoldOut && ' · Sold out'}
+                                {p.inventory !== null && !isSoldOut ? ` · ${p.inventory} left` : ''}
+                              </p>
+
+                              <div class="mt-3 flex items-center gap-2 flex-wrap">
+                                <form method="POST" action="/api/admin/pins" class="contents">
+                                  <input type="hidden" name="_action" value="pin" />
+                                  <input type="hidden" name="show_id" value={show.id} />
+                                  <input type="hidden" name="product_id" value={p.id} />
+                                  <input
+                                    type="number"
+                                    name="look_number"
+                                    placeholder="Look #"
+                                    min="1"
+                                    class="w-20 bg-black border border-ink-800 px-2 py-1 text-xs text-ink-50 focus:outline-none focus:border-pink"
+                                  />
+                                  <button
+                                    type="submit"
+                                    class="inline-flex items-center gap-1 bg-pink text-ink-950 font-mono tracking-widest text-[10px] uppercase px-3 py-1.5 hover:bg-pink-muted transition-colors"
+                                  >
+                                    <Pin size={11} /> Pin
+                                  </button>
+                                </form>
+
+                                <form method="POST" action={`/api/admin/products/${p.id}`}>
+                                  <input type="hidden" name="_action" value="set-status" />
+                                  <input
+                                    type="hidden"
+                                    name="status"
+                                    value={isSoldOut ? 'ACTIVE' : 'SOLD_OUT'}
+                                  />
+                                  <button
+                                    type="submit"
+                                    class:list={[
+                                      'font-mono tracking-widest text-[10px] uppercase border px-3 py-1.5 transition-colors',
+                                      isSoldOut
+                                        ? 'border-ink-800 text-ink-400 hover:text-pink'
+                                        : 'border-ink-800 text-ink-400 hover:text-red-400',
+                                    ]}
+                                  >
+                                    {isSoldOut ? 'Restock' : 'Sold out'}
+                                  </button>
+                                </form>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Currently pinned (right rail) */}
+        <aside class="border-t lg:border-t-0 lg:border-l border-ink-800 bg-ink-900 min-h-screen p-6 lg:p-8">
+          <div class="flex items-center justify-between mb-4">
+            <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase">
+              On screen
+            </p>
+            {show.pinned_products.length > 0 && (
+              <form method="POST" action="/api/admin/pins">
+                <input type="hidden" name="_action" value="unpin-all" />
+                <input type="hidden" name="show_id" value={show.id} />
+                <button
+                  type="submit"
+                  class="font-mono tracking-widest text-[10px] uppercase text-ink-400 hover:text-red-400 transition-colors"
+                >
+                  Clear all
+                </button>
+              </form>
+            )}
+          </div>
+
+          {show.pinned_products.length === 0 ? (
+            <div class="border border-dashed border-ink-800 p-8 text-center">
+              <Pin size={20} className="text-ink-400 mx-auto mb-3" />
+              <p class="text-ink-300 text-sm">
+                Pin a product to surface it on the /live shopping rail.
+              </p>
+            </div>
+          ) : (
+            <div class="space-y-3">
+              {show.pinned_products.map((pin) => {
+                const primaryImg = pin.product.image_urls[0];
+                return (
+                  <div class="border border-pink bg-black p-3 flex gap-3">
+                    <div class="w-14 h-14 bg-ink-900 border border-ink-800 flex-shrink-0 overflow-hidden relative">
+                      {primaryImg ? (
+                        <img
+                          src={primaryImg}
+                          alt={pin.product.name}
+                          class="absolute inset-0 h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div class="h-full w-full flex items-center justify-center text-ink-400">
+                          <ShoppingBag size={16} />
+                        </div>
+                      )}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs text-ink-400 truncate">
+                        {pin.look_number ? `Look ${pin.look_number} · ` : ''}
+                        {pin.product.brand.name}
+                      </p>
+                      <p class="font-display text-sm text-ink-50 leading-tight truncate">
+                        {pin.product.name}
+                      </p>
+                      <p class="font-mono tracking-widest text-[9px] text-pink uppercase mt-1">
+                        {fmtPrice(pin.product.price_cents, pin.product.currency)}
+                      </p>
+                    </div>
+                    <form method="POST" action="/api/admin/pins">
+                      <input type="hidden" name="_action" value="unpin" />
+                      <input type="hidden" name="pin_id" value={pin.id} />
+                      <button
+                        type="submit"
+                        aria-label="Unpin"
+                        class="text-ink-400 hover:text-red-400 transition-colors"
+                      >
+                        <X size={14} />
+                      </button>
+                    </form>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {!isLive && (
+            <div class="mt-8 border border-ink-800 bg-black p-4">
+              <p class="font-mono tracking-widest text-[10px] text-ink-400 uppercase mb-2">
+                Preview mode
+              </p>
+              <p class="text-xs text-ink-300">
+                Show is not live. Pins are saved but won't surface to viewers until you press Go live.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  </AdminShell>
+</AdminLayout>

@@ -1,0 +1,97 @@
+---
+export const prerender = false;
+
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import AdminShell from '~/components/admin/AdminShell.astro';
+import { prisma } from '@/lib/prisma';
+import { Radio, ChevronRight } from 'lucide-react';
+
+const session = Astro.locals.adminSession!;
+const shows = await prisma.show.findMany({
+  orderBy: [{ status: 'asc' }, { starts_at: 'desc' }],
+  include: { _count: { select: { segments: true } } },
+});
+
+const STATUS_LABEL: Record<string, string> = {
+  SCHEDULED: 'Scheduled',
+  LIVE: 'Live',
+  ENDED: 'Ended',
+};
+---
+
+<AdminLayout title="Shows">
+  <AdminShell roleLabel={session.role}>
+    <div class="p-10">
+      <div class="flex items-center justify-between mb-10">
+        <div>
+          <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase mb-2">
+            Shows
+          </p>
+          <h1 class="font-display font-light text-4xl text-ink-50 leading-none uppercase">
+            {shows.length} show{shows.length === 1 ? '' : 's'}
+          </h1>
+        </div>
+        <p class="text-ink-300 text-xs">
+          Show creation UI ships in a follow-up commit. Use
+          {' '}<code class="text-pink">pnpm db:seed</code> or
+          {' '}<code class="text-pink">prisma studio</code> to add shows for now.
+        </p>
+      </div>
+
+      {shows.length === 0 ? (
+        <div class="border border-ink-800 bg-ink-900 p-12 text-center">
+          <p class="font-display text-2xl text-ink-50 mb-2 uppercase">No shows yet</p>
+          <p class="text-ink-300 text-sm">
+            Create a Show row via Prisma Studio or the seed script, then come back here to
+            mark it LIVE and run the pinning cockpit.
+          </p>
+        </div>
+      ) : (
+        <div class="border border-ink-800 bg-ink-900 divide-y divide-ink-800">
+          {shows.map((s) => (
+            <div class="flex items-center justify-between gap-4 px-6 py-5 hover:bg-black transition-colors">
+              <a
+                href={`/admin/shows/${s.id}`}
+                class="min-w-0 flex-1"
+              >
+                <div class="flex items-center gap-3 mb-1">
+                  <p class="font-display text-xl text-ink-50 truncate uppercase">
+                    {s.title}
+                  </p>
+                  {s.status === 'LIVE' ? (
+                    <span class="inline-flex items-center gap-1 font-mono tracking-widest text-[9px] uppercase bg-pink text-ink-950 px-2 py-0.5">
+                      <Radio size={10} /> Live
+                    </span>
+                  ) : (
+                    <span class="font-mono tracking-widest text-[9px] uppercase border border-ink-800 text-ink-300 px-2 py-0.5">
+                      {STATUS_LABEL[s.status]}
+                    </span>
+                  )}
+                </div>
+                <p class="text-ink-300 text-xs">
+                  {new Date(s.starts_at).toLocaleString('en-US', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                  {' · '}
+                  {s._count.segments} segment{s._count.segments === 1 ? '' : 's'}
+                </p>
+              </a>
+              {s.status === 'LIVE' && (
+                <a
+                  href={`/admin/shows/${s.id}/control`}
+                  class="font-mono tracking-widest text-[10px] uppercase bg-pink text-ink-950 px-4 py-2 hover:bg-pink-muted transition-colors"
+                >
+                  Open control
+                </a>
+              )}
+              <a href={`/admin/shows/${s.id}`} class="text-ink-400">
+                <ChevronRight size={16} />
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </AdminShell>
+</AdminLayout>

@@ -1,0 +1,169 @@
+---
+export const prerender = false;
+
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import AdminShell from '~/components/admin/AdminShell.astro';
+import { prisma } from '@/lib/prisma';
+import { ChevronLeft, Radio, Square, Pin } from 'lucide-react';
+
+const session = Astro.locals.adminSession!;
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/admin/shows');
+
+const show = await prisma.show.findUnique({
+  where: { id },
+  include: {
+    segments: {
+      orderBy: { order: 'asc' },
+      include: {
+        brand: { select: { id: true, name: true, slug: true } },
+      },
+    },
+    _count: { select: { pinned_products: true } },
+  },
+});
+
+if (!show) return new Response('Show not found', { status: 404 });
+
+const startsAt = show.starts_at.toLocaleString('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+---
+
+<AdminLayout title={show.title}>
+  <AdminShell roleLabel={session.role}>
+    <div class="p-10">
+      <a
+        href="/admin/shows"
+        class="inline-flex items-center gap-1 font-mono tracking-widest text-[10px] text-ink-300 hover:text-pink uppercase mb-6 transition-colors"
+      >
+        <ChevronLeft size={12} /> Shows
+      </a>
+
+      <div class="flex items-start justify-between mb-10 gap-6">
+        <div class="min-w-0 flex-1">
+          <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase mb-2">
+            Show · {show.status}
+          </p>
+          <h1 class="font-display font-light text-4xl text-ink-50 leading-none uppercase">
+            {show.title}
+          </h1>
+          {show.subtitle && (
+            <p class="font-display text-xl text-ink-300 mt-2">{show.subtitle}</p>
+          )}
+          <p class="text-ink-300 text-sm mt-3">
+            {startsAt} · slug <code class="text-pink">{show.slug}</code>
+          </p>
+          <p class="text-ink-400 text-xs mt-1">
+            Cloudflare Live Input: <code class="text-pink">{show.live_input_id}</code>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3 flex-shrink-0">
+          {show.status === 'SCHEDULED' && (
+            <form method="POST" action={`/api/admin/shows/${show.id}`}>
+              <input type="hidden" name="_action" value="set-status" />
+              <input type="hidden" name="status" value="LIVE" />
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 bg-pink text-ink-950 font-mono tracking-widest text-xs uppercase px-6 py-3 hover:bg-pink-muted transition-colors"
+              >
+                <Radio size={14} /> Go live
+              </button>
+            </form>
+          )}
+          {show.status === 'LIVE' && (
+            <>
+              <a
+                href={`/admin/shows/${show.id}/control`}
+                class="inline-flex items-center gap-2 bg-pink text-ink-950 font-mono tracking-widest text-xs uppercase px-6 py-3 hover:bg-pink-muted transition-colors"
+              >
+                <Radio size={14} /> Open control
+              </a>
+              <form method="POST" action={`/api/admin/shows/${show.id}`}>
+                <input type="hidden" name="_action" value="set-status" />
+                <input type="hidden" name="status" value="ENDED" />
+                <button
+                  type="submit"
+                  class="inline-flex items-center gap-2 border border-ink-800 text-ink-200 font-mono tracking-widest text-xs uppercase px-6 py-3 hover:border-pink hover:text-pink transition-colors"
+                >
+                  <Square size={14} /> End show
+                </button>
+              </form>
+            </>
+          )}
+          {show.status === 'ENDED' && (
+            <form method="POST" action={`/api/admin/shows/${show.id}`}>
+              <input type="hidden" name="_action" value="set-status" />
+              <input type="hidden" name="status" value="SCHEDULED" />
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 border border-ink-800 text-ink-200 font-mono tracking-widest text-xs uppercase px-6 py-3 hover:border-pink hover:text-pink transition-colors"
+              >
+                Reopen as scheduled
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      <section class="mb-10">
+        <p class="font-mono tracking-widest text-[10px] text-ink-400 uppercase mb-4">
+          Lineup · {show.segments.length} segment{show.segments.length === 1 ? '' : 's'}
+        </p>
+        {show.segments.length === 0 ? (
+          <div class="border border-ink-800 bg-ink-900 p-8 text-center">
+            <p class="font-display text-lg text-ink-50 mb-2 uppercase">
+              No segments yet
+            </p>
+            <p class="text-ink-300 text-sm">
+              Add segments via the seed script or Prisma Studio. Each segment ties a
+              brand block to a start time so the cockpit knows which products to surface.
+            </p>
+          </div>
+        ) : (
+          <ol class="border border-ink-800 bg-ink-900 divide-y divide-ink-800">
+            {show.segments.map((seg, i) => (
+              <li class="flex items-center justify-between gap-4 px-6 py-4">
+                <div>
+                  <p class="font-mono tracking-widest text-[9px] text-ink-400 uppercase">
+                    Block {String(i + 1).padStart(2, '0')} · {new Date(seg.starts_at).toLocaleTimeString('en-US', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })} · {Math.round(seg.duration_s / 60)} min
+                  </p>
+                  <p class="font-display text-lg text-ink-50 leading-tight uppercase">
+                    {seg.brand.name}
+                  </p>
+                  {seg.notes && (
+                    <p class="text-ink-300 text-xs mt-1">{seg.notes}</p>
+                  )}
+                </div>
+                <form method="POST" action={`/api/admin/shows/${show.id}`}>
+                  <input type="hidden" name="_action" value="delete-segment" />
+                  <input type="hidden" name="segment_id" value={seg.id} />
+                  <button
+                    type="submit"
+                    class="font-mono tracking-widest text-[10px] uppercase text-ink-400 hover:text-red-400 transition-colors"
+                  >
+                    Remove
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section>
+        <p class="font-mono tracking-widest text-[10px] text-ink-400 uppercase mb-3">
+          <Pin size={11} className="inline -mt-0.5" /> {show._count.pinned_products} pin{show._count.pinned_products === 1 ? '' : 's'} on record (current + historical)
+        </p>
+      </section>
+    </div>
+  </AdminShell>
+</AdminLayout>
