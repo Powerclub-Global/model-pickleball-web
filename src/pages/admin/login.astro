@@ -1,0 +1,65 @@
+---
+export const prerender = false;
+
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+const url = new URL(Astro.request.url);
+const error = url.searchParams.get('error');
+const next = url.searchParams.get('next') ?? '/admin';
+---
+
+<AdminLayout title="Sign in">
+  <div class="min-h-screen flex items-center justify-center px-6">
+    <form
+      method="POST"
+      action="/api/admin/login"
+      class="w-full max-w-sm bg-ink-900 border border-ink-800 p-8"
+    >
+      <input type="hidden" name="next" value={next} />
+
+      <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase mb-3">
+        Model Pickleball Admin
+      </p>
+      <h1 class="font-display font-light text-3xl text-ink-50 mb-8 leading-none uppercase">
+        Sign in
+      </h1>
+
+      <label class="block mb-5">
+        <span class="font-mono tracking-widest text-[10px] text-ink-300 uppercase">
+          Email
+        </span>
+        <input
+          type="email"
+          name="email"
+          autocomplete="email"
+          required
+          class="mt-2 w-full bg-black border border-ink-800 px-4 py-3 text-ink-50 text-sm focus:outline-none focus:border-pink transition-colors"
+        />
+      </label>
+
+      <label class="block mb-6">
+        <span class="font-mono tracking-widest text-[10px] text-ink-300 uppercase">
+          Password
+        </span>
+        <input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          class="mt-2 w-full bg-black border border-ink-800 px-4 py-3 text-ink-50 text-sm focus:outline-none focus:border-pink transition-colors"
+        />
+      </label>
+
+      {error && (
+        <p class="text-sm text-red-400 mb-4">{error}</p>
+      )}
+
+      <button
+        type="submit"
+        class="w-full bg-pink text-ink-950 font-mono tracking-widest text-xs uppercase px-8 py-3 hover:bg-pink-muted transition-colors"
+      >
+        Sign in
+      </button>
+    </form>
+  </div>
+</AdminLayout>

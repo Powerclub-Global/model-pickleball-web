@@ -1,0 +1,88 @@
+---
+// Admin chrome — sidebar nav + sign-out. Astro server-renders this on every
+// admin page; active state derives from Astro.url.pathname so no client JS
+// is required for navigation highlighting.
+//
+// The live-pinning cockpit (/admin/shows/[id]/control) gets a full-bleed
+// layout. Set `focus` prop to true on that page to suppress the sidebar.
+
+import { LayoutDashboard, Users, Tag, CalendarDays } from 'lucide-react';
+
+interface Props {
+  /** When true, render full-bleed with no sidebar (used by the live cockpit). */
+  focus?: boolean;
+  /** Visible label for the current user's role pill. */
+  roleLabel?: string;
+}
+const { focus = false, roleLabel } = Astro.props;
+const path = Astro.url.pathname;
+
+const NAV = [
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/shows', label: 'Shows', icon: CalendarDays },
+  { href: '/admin/brands', label: 'Brands', icon: Users },
+  { href: '/admin/products', label: 'Products', icon: Tag },
+];
+
+function isActive(href: string): boolean {
+  if (href === '/admin') return path === '/admin' || path === '/admin/';
+  return path === href || path.startsWith(href + '/');
+}
+---
+
+{focus ? (
+  <div class="min-h-screen bg-black text-ink-50">
+    <slot />
+  </div>
+) : (
+  <div class="min-h-screen bg-black text-ink-50 flex">
+    <aside class="w-60 border-r border-ink-800 bg-ink-900 flex flex-col">
+      <div class="p-6 border-b border-ink-800">
+        <p class="font-mono tracking-[0.3em] text-[10px] text-pink uppercase mb-1">
+          Model Pickleball
+        </p>
+        <p class="font-display text-lg leading-tight uppercase">Admin</p>
+      </div>
+
+      <nav class="flex-1 py-4">
+        {NAV.map(({ href, label, icon: Icon }) => {
+          const active = isActive(href);
+          return (
+            <a
+              href={href}
+              class:list={[
+                'flex items-center gap-3 px-6 py-3 transition-colors',
+                active
+                  ? 'text-pink bg-black border-l-2 border-pink'
+                  : 'text-ink-200 hover:text-pink hover:bg-black',
+              ]}
+            >
+              <Icon size={16} />
+              <span class="font-mono tracking-widest text-[10px] uppercase">
+                {label}
+              </span>
+            </a>
+          );
+        })}
+      </nav>
+
+      <div class="p-6 border-t border-ink-800">
+        {roleLabel && (
+          <p class="text-xs text-ink-400 mb-1 truncate">{roleLabel}</p>
+        )}
+        <form method="POST" action="/api/admin/logout">
+          <button
+            type="submit"
+            class="font-mono tracking-widest text-[10px] uppercase text-ink-300 hover:text-pink transition-colors"
+          >
+            Sign out
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0">
+      <slot />
+    </main>
+  </div>
+)}

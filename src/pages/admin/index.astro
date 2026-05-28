@@ -1,0 +1,81 @@
+---
+export const prerender = false;
+
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import AdminShell from '~/components/admin/AdminShell.astro';
+import { prisma } from '@/lib/prisma';
+import { Radio, CalendarDays, Tag, Users } from 'lucide-react';
+
+const session = Astro.locals.adminSession!;
+
+async function getStats() {
+  try {
+    const [brands, products, shows, liveShows] = await Promise.all([
+      prisma.brand.count(),
+      prisma.product.count(),
+      prisma.show.count(),
+      prisma.show.count({ where: { status: 'LIVE' } }),
+    ]);
+    return { brands, products, shows, liveShows };
+  } catch {
+    return { brands: 0, products: 0, shows: 0, liveShows: 0 };
+  }
+}
+
+const stats = await getStats();
+
+const cards = [
+  { label: 'Live shows',  value: stats.liveShows, icon: Radio,        href: '/admin/shows',    accent: stats.liveShows > 0 },
+  { label: 'Shows',       value: stats.shows,     icon: CalendarDays, href: '/admin/shows',    accent: false },
+  { label: 'Brands',      value: stats.brands,    icon: Users,        href: '/admin/brands',   accent: false },
+  { label: 'Products',    value: stats.products,  icon: Tag,          href: '/admin/products', accent: false },
+];
+---
+
+<AdminLayout title="Dashboard">
+  <AdminShell roleLabel={session.role}>
+    <div class="p-10">
+      <p class="font-mono tracking-[0.3em] text-xs text-pink uppercase mb-2">
+        Dashboard
+      </p>
+      <h1 class="font-display font-light text-4xl text-ink-50 mb-10 leading-none uppercase">
+        Tonight at Model Pickleball
+      </h1>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+        {cards.map(({ label, value, icon: Icon, href, accent }) => (
+          <a
+            href={href}
+            class:list={[
+              'block border p-6 transition-colors',
+              accent
+                ? 'border-pink bg-pink/10 hover:bg-pink/20'
+                : 'border-ink-800 bg-ink-900 hover:border-pink/40',
+            ]}
+          >
+            <Icon size={18} className={accent ? 'text-pink' : 'text-ink-400'} />
+            <p class="font-display text-4xl text-ink-50 mt-3 leading-none">{value}</p>
+            <p class="font-mono tracking-widest text-[10px] text-ink-400 uppercase mt-2">
+              {label}
+            </p>
+          </a>
+        ))}
+      </div>
+
+      <section class="border border-ink-800 bg-ink-900 p-6">
+        <p class="font-mono tracking-[0.3em] text-[10px] text-pink uppercase mb-2">
+          Phase 1.5 build
+        </p>
+        <h2 class="font-display text-2xl text-ink-50 mb-3 leading-tight uppercase">
+          Live shopping platform
+        </h2>
+        <p class="text-ink-300 text-sm leading-relaxed mb-4 max-w-xl">
+          Auth + schema + public broadcast page are live. Use the nav to
+          manage brands and products, schedule shows, and run the live
+          pinning cockpit at
+          {' '}<code class="text-pink">/admin/shows/[id]/control</code> during a broadcast.
+        </p>
+      </section>
+    </div>
+  </AdminShell>
+</AdminLayout>
