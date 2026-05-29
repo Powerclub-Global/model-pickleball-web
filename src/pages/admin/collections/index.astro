@@ -1,0 +1,89 @@
+---
+import { asc, eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const [collections, brands, events] = await Promise.all([
+  db
+    .select({
+      id: schema.mpCollection.id,
+      name: schema.mpCollection.name,
+      brandId: schema.mpCollection.brandId,
+      brandName: schema.mpBrand.name,
+      eventId: schema.mpCollection.eventId,
+    })
+    .from(schema.mpCollection)
+    .leftJoin(schema.mpBrand, eq(schema.mpBrand.id, schema.mpCollection.brandId))
+    .orderBy(asc(schema.mpBrand.name), asc(schema.mpCollection.name)),
+  db.select().from(schema.mpBrand).orderBy(asc(schema.mpBrand.name)),
+  db.select().from(schema.mpEvents).orderBy(asc(schema.mpEvents.startsAt)),
+]);
+---
+
+<AdminLayout title="Collections">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New collection</h2>
+    {brands.length === 0 ? (
+      <p class="text-xs text-amber-400">
+        No brands yet — <a href="/admin/brands" class="underline">create a brand first</a>.
+      </p>
+    ) : (
+      <form method="POST" action="/api/admin/collections" class="grid md:grid-cols-2 gap-4">
+        <label>
+          <span class="mp-label">Brand</span>
+          <select name="brand_id" required class="mp-input">
+            {brands.map((b) => (
+              <option value={b.id}>{b.name}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span class="mp-label">Event (optional)</span>
+          <select name="event_id" class="mp-input">
+            <option value="">(none)</option>
+            {events.map((e) => (
+              <option value={e.id}>{e.title}</option>
+            ))}
+          </select>
+        </label>
+        <label class="md:col-span-2">
+          <span class="mp-label">Name</span>
+          <input name="name" required placeholder="Resort 2026" class="mp-input" />
+        </label>
+        <div class="md:col-span-2">
+          <button type="submit" class="mp-btn">Create collection</button>
+        </div>
+      </form>
+    )}
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Brand</th>
+        <th>Collection</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {collections.length === 0 && (
+        <tr>
+          <td colspan="3" class="text-white/40 italic py-4">No collections yet.</td>
+        </tr>
+      )}
+      {collections.map((c) => (
+        <tr>
+          <td>{c.brandName ?? '—'}</td>
+          <td class="font-semibold">{c.name}</td>
+          <td class="text-right text-xs">
+            <a href={`/admin/pieces?collection=${c.id}`} class="text-pink-400 hover:text-pink-300">
+              Pieces →
+            </a>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>
