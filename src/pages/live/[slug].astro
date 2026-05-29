@@ -2,6 +2,7 @@
 import { eq, and, inArray } from 'drizzle-orm';
 import { db, schema } from '~/lib/db/client';
 import HlsPlayer from '~/components/live/HlsPlayer';
+import LiveOverlay from '~/components/live/LiveOverlay';
 
 export const prerender = false;
 
@@ -55,8 +56,9 @@ const startsAtLabel = new Date(eventRow.startsAt).toLocaleString(undefined, {
     <main class="flex-1 flex items-center justify-center p-6">
       {
         isLive ? (
-          <div class="w-full max-w-5xl aspect-video">
+          <div class="w-full max-w-5xl aspect-video relative">
             <HlsPlayer client:load src={streamRow!.playbackUrl!} />
+            <LiveOverlay client:load streamId={streamRow!.id} />
           </div>
         ) : (
           <div class="text-center max-w-md">

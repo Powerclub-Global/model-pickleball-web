@@ -247,3 +247,22 @@ export const mpPieceAppearance = sqliteTable(
     streamStartIdx: index('mp_piece_appearance_stream_start_idx').on(t.streamId, t.startedAt),
   }),
 );
+
+export const mpShoppingEvent = sqliteTable(
+  'mp_shopping_event',
+  {
+    id: text('id').primaryKey(),
+    appearanceId: text('appearance_id').references(() => mpPieceAppearance.id),
+    sessionId: text('session_id').notNull(),
+    kind: text('kind', {
+      enum: ['view', 'tap', 'add_to_cart', 'checkout_start', 'order_placed'],
+    }).notNull(),
+    shopifyOrderId: text('shopify_order_id'),
+    valueCents: integer('value_cents'),
+    occurredAt: integer('occurred_at').notNull().default(nowMs),
+    raw: text('raw'),
+  },
+  (t) => ({
+    appearanceKindIdx: index('mp_shopping_event_appearance_kind_idx').on(t.appearanceId, t.kind),
+  }),
+);
