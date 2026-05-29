@@ -1,0 +1,150 @@
+---
+// Auth handled by src/middleware.ts (env-var basic, Q6 default).
+import { eq, asc, isNull, and, desc } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import MarkLiveButton from '~/components/admin/MarkLiveButton';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+const event = slug
+  ? (
+      await db
+        .select()
+        .from(schema.mpEvents)
+        .where(eq(schema.mpEvents.slug, slug))
+        .limit(1)
+    )[0]
+  : undefined;
+
+if (!event) return new Response('Event not found', { status: 404 });
+
+const stream = (
+  await db
+    .select()
+    .from(schema.mpStreams)
+    .where(eq(schema.mpStreams.eventId, event.id))
+    .orderBy(desc(schema.mpStreams.createdAt))
+    .limit(1)
+)[0];
+
+const looks = await db
+  .select()
+  .from(schema.mpLook)
+  .where(eq(schema.mpLook.eventId, event.id))
+  .orderBy(asc(schema.mpLook.ordinal));
+
+const models = await db.select().from(schema.mpModel);
+const modelById = new Map(models.map((m) => [m.id, m]));
+
+const lookPieces = await db
+  .select({
+    lookId: schema.mpLookPiece.lookId,
+    pieceId: schema.mpLookPiece.pieceId,
+    ordinal: schema.mpLookPiece.ordinal,
+    pieceName: schema.mpPiece.name,
+  })
+  .from(schema.mpLookPiece)
+  .innerJoin(schema.mpPiece, eq(schema.mpLookPiece.pieceId, schema.mpPiece.id));
+
+const piecesByLook = new Map<string, typeof lookPieces>();
+for (const lp of lookPieces) {
+  const arr = piecesByLook.get(lp.lookId) ?? [];
+  arr.push(lp);
+  piecesByLook.set(lp.lookId, arr);
+}
+
+const activeAppearance = stream
+  ? (
+      await db
+        .select()
+        .from(schema.mpPieceAppearance)
+        .where(
+          and(
+            eq(schema.mpPieceAppearance.streamId, stream.id),
+            isNull(schema.mpPieceAppearance.endedAt),
+          ),
+        )
+        .orderBy(desc(schema.mpPieceAppearance.startedAt))
+        .limit(1)
+    )[0]
+  : undefined;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operator · {event.title}</title>
+    <style>
+      body { font-family: ui-sans-serif, system-ui, sans-serif; }
+    </style>
+  </head>
+  <body class="bg-zinc-950 text-white min-h-screen">
+    <header class="border-b border-white/10 px-6 py-4 flex items-center justify-between">
+      <div>
+        <p class="text-[10px] uppercase tracking-widest text-white/40">Operator Console</p>
+        <h1 class="text-xl font-semibold">{event.title}</h1>
+      </div>
+      <div class="text-xs text-white/60">
+        {stream ? `Stream: ${stream.state}` : 'No stream yet'}
+      </div>
+    </header>
+
+    {!stream && (
+      <div class="p-8 text-white/70 text-sm">
+        No stream provisioned for this event yet. Create one via{' '}
+        <code class="bg-white/10 px-2 py-1 rounded">POST /api/admin/streams</code>{' '}
+        with <code class="bg-white/10 px-2 py-1 rounded">{`{ event_id: "${event.id}" }`}</code>.
+      </div>
+    )}
+
+    {stream && looks.length === 0 && (
+      <div class="p-8 text-white/70 text-sm">
+        No looks defined for this event yet. Seed via the admin API (UI not built in this PR).
+      </div>
+    )}
+
+    {stream && looks.length > 0 && (
+      <main class="p-6 grid gap-3 max-w-3xl">
+        {looks.map((look) => {
+          const model = modelById.get(look.modelId);
+          const pieces = (piecesByLook.get(look.id) ?? []).sort((a, b) => a.ordinal - b.ordinal);
+          const isLive = activeAppearance?.lookId === look.id;
+          return (
+            <article
+              class:list={[
+                'rounded-lg border p-4 flex flex-col gap-3',
+                isLive ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/10 bg-white/5',
+              ]}
+            >
+              <div class="flex items-baseline justify-between gap-4">
+                <div>
+                  <p class="text-[10px] uppercase tracking-widest text-white/40">
+                    Look {look.ordinal}
+                  </p>
+                  <p class="text-base font-semibold">
+                    {model?.stageName ?? `${model?.firstName ?? '?'} ${model?.lastName ?? ''}`.trim()}
+                  </p>
+                </div>
+                <MarkLiveButton client:load streamId={stream.id} lookId={look.id} isLive={isLive} />
+              </div>
+              {pieces.length > 0 && (
+                <ol class="text-xs text-white/70 grid gap-1">
+                  {pieces.map((p) => (
+                    <li>
+                      <span class="inline-block w-5 text-white/40">{p.ordinal + 1}</span>
+                      {p.pieceName}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {look.notes && <p class="text-xs text-white/50 italic">{look.notes}</p>}
+            </article>
+          );
+        })}
+      </main>
+    )}
+  </body>
+</html>

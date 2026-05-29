@@ -1,0 +1,72 @@
+---
+import { eq, and, inArray } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import HlsPlayer from '~/components/live/HlsPlayer';
+import LiveOverlay from '~/components/live/LiveOverlay';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+const eventRow = slug
+  ? (
+      await db
+        .select()
+        .from(schema.mpEvents)
+        .where(eq(schema.mpEvents.slug, slug))
+        .limit(1)
+    )[0]
+  : undefined;
+
+if (!eventRow) {
+  return new Response('Event not found', { status: 404 });
+}
+
+const streamRow = (
+  await db
+    .select()
+    .from(schema.mpStreams)
+    .where(
+      and(
+        eq(schema.mpStreams.eventId, eventRow.id),
+        inArray(schema.mpStreams.state, ['live', 'idle']),
+      ),
+    )
+    .limit(1)
+)[0];
+
+const isLive = streamRow?.state === 'live' && !!streamRow.playbackUrl;
+const startsAtLabel = new Date(eventRow.startsAt).toLocaleString(undefined, {
+  dateStyle: 'long',
+  timeStyle: 'short',
+});
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{eventRow.title} — Live</title>
+  </head>
+  <body class="bg-black text-white min-h-screen flex flex-col">
+    <header class="px-6 py-4 border-b border-white/10">
+      <h1 class="text-xl font-semibold">{eventRow.title}</h1>
+      <p class="text-sm text-white/60">{startsAtLabel}</p>
+    </header>
+    <main class="flex-1 flex items-center justify-center p-6">
+      {
+        isLive ? (
+          <div class="w-full max-w-5xl aspect-video relative">
+            <HlsPlayer client:load src={streamRow!.playbackUrl!} />
+            <LiveOverlay client:load streamId={streamRow!.id} />
+          </div>
+        ) : (
+          <div class="text-center max-w-md">
+            <p class="text-2xl font-light mb-2">Stream not live yet.</p>
+            <p class="text-sm text-white/60">Doors open {startsAtLabel}.</p>
+          </div>
+        )
+      }
+    </main>
+  </body>
+</html>
