@@ -1,0 +1,88 @@
+---
+import { asc, eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const { id: lookId } = Astro.params;
+if (!lookId) return new Response('Look id required', { status: 400 });
+
+const look = (
+  await db.select().from(schema.mpLook).where(eq(schema.mpLook.id, lookId)).limit(1)
+)[0];
+if (!look) return new Response('Look not found', { status: 404 });
+
+const [model, event, pieces, selected] = await Promise.all([
+  db.select().from(schema.mpModel).where(eq(schema.mpModel.id, look.modelId)).limit(1),
+  db.select().from(schema.mpEvents).where(eq(schema.mpEvents.id, look.eventId)).limit(1),
+  db
+    .select({
+      id: schema.mpPiece.id,
+      name: schema.mpPiece.name,
+      priceCents: schema.mpPiece.priceCents,
+      collectionName: schema.mpCollection.name,
+      brandName: schema.mpBrand.name,
+    })
+    .from(schema.mpPiece)
+    .leftJoin(schema.mpCollection, eq(schema.mpCollection.id, schema.mpPiece.collectionId))
+    .leftJoin(schema.mpBrand, eq(schema.mpBrand.id, schema.mpCollection.brandId))
+    .orderBy(asc(schema.mpBrand.name), asc(schema.mpCollection.name), asc(schema.mpPiece.name)),
+  db
+    .select({ pieceId: schema.mpLookPiece.pieceId, ordinal: schema.mpLookPiece.ordinal })
+    .from(schema.mpLookPiece)
+    .where(eq(schema.mpLookPiece.lookId, lookId))
+    .orderBy(asc(schema.mpLookPiece.ordinal)),
+]);
+
+const selectedIds = new Set(selected.map((s) => s.pieceId));
+const modelLabel = model[0]
+  ? model[0].stageName ?? `${model[0].firstName} ${model[0].lastName}`.trim()
+  : '?';
+const eventTitle = event[0]?.title ?? '?';
+---
+
+<AdminLayout
+  title={`Look ${look.ordinal} — ${modelLabel}`}
+  crumbs={[
+    { label: 'Looks', href: '/admin/looks' },
+    { label: `${eventTitle} · Look ${look.ordinal}` },
+  ]}
+>
+  <p class="text-sm text-white/60 mb-4">
+    {look.notes ?? <em class="text-white/40">No notes</em>}
+  </p>
+
+  <form method="POST" action={`/api/admin/looks/${lookId}/pieces`} class="space-y-3">
+    <p class="text-xs text-white/60">
+      Tick the pieces in the order they should appear in the viewer overlay. Order in this list = ordinal.
+    </p>
+    {pieces.length === 0 && (
+      <p class="text-xs text-amber-400">
+        No pieces in the catalogue yet —{' '}
+        <a href="/admin/pieces" class="underline">add some first</a>.
+      </p>
+    )}
+    <ul class="grid gap-2">
+      {pieces.map((p) => (
+        <li class="flex items-center gap-3 border border-white/10 rounded px-3 py-2">
+          <input
+            type="checkbox"
+            name="piece_ids[]"
+            value={p.id}
+            checked={selectedIds.has(p.id)}
+            class="w-4 h-4 accent-pink-500"
+          />
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold truncate">{p.name}</p>
+            <p class="text-xs text-white/40">
+              {p.brandName ?? '?'} — {p.collectionName ?? '?'} ·{' '}
+              {p.priceCents != null ? `$${(p.priceCents / 100).toFixed(0)}` : '—'}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <button type="submit" class="mp-btn">Save pieces</button>
+  </form>
+</AdminLayout>
