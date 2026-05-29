@@ -104,6 +104,33 @@ export async function deleteLiveInput(uid: string): Promise<void> {
   await cfFetch<unknown>(`/stream/live_inputs/${uid}`, { method: 'DELETE' });
 }
 
+export type CloudflareSimulcastOutput = {
+  uid: string;
+  url: string;
+  streamKey: string;
+  enabled: boolean;
+};
+
+export async function listSimulcastOutputs(uid: string): Promise<CloudflareSimulcastOutput[]> {
+  return cfFetch<CloudflareSimulcastOutput[]>(`/stream/live_inputs/${uid}/outputs`);
+}
+
+export async function createSimulcastOutput(
+  uid: string,
+  body: { url: string; streamKey: string },
+): Promise<CloudflareSimulcastOutput> {
+  return cfFetch<CloudflareSimulcastOutput>(`/stream/live_inputs/${uid}/outputs`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteSimulcastOutput(uid: string, outputUid: string): Promise<void> {
+  await cfFetch<unknown>(`/stream/live_inputs/${uid}/outputs/${outputUid}`, {
+    method: 'DELETE',
+  });
+}
+
 /**
  * Verify a Cloudflare Stream webhook signature.
  * Header format: `time=<unix>,sig1=<hex hmac sha256 of "time.body">`

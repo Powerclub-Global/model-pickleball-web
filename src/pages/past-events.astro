@@ -1,7 +1,11 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import Section from '~/components/Section.astro';
-import { PAST_EVENTS } from '~/lib/events';
+import { loadPastEvents } from '~/lib/events';
+
+export const prerender = false;
+
+const pastEvents = await loadPastEvents();
 
 const galleryPhotos = [
   '/assets/photos/event-photo-g47a0109.jpg',
@@ -30,7 +34,7 @@ const galleryPhotos = [
 
   <Section eyebrow="Editions" title="2025 Recap" class="bg-ink-900 border-y border-ink-800">
     <div class="grid md:grid-cols-2 gap-6">
-      {PAST_EVENTS.map((e) => (
+      {pastEvents.map((e) => (
         <article class="border border-ink-800 bg-ink-950 p-8">
           <p class="eyebrow mb-3 text-[var(--color-pink)]">{e.label}</p>
           <h3 class="mb-3 text-3xl">{e.city} · {e.dateLabel}</h3>

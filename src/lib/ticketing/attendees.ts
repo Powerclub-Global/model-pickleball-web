@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '~/lib/db/client';
 import { uuid } from '~/lib/db/uuid';
+import { sendTicketEmail } from '~/lib/email/resend';
 
 export type AttendeeUpsertInput = {
   eventId: string;
@@ -70,5 +71,35 @@ export async function upsertAttendee(input: AttendeeUpsertInput): Promise<Attend
     qrToken,
     raw: input.raw ? JSON.stringify(input.raw) : null,
   });
+
+  void sendTicketEmailFor(attendeeId, input, qrToken).catch((err: unknown) => {
+    console.error('[attendees] ticket email failed', err);
+  });
+
   return { attendeeId, qrToken, created: true };
+}
+
+async function sendTicketEmailFor(
+  attendeeId: string,
+  input: AttendeeUpsertInput,
+  qrToken: string,
+): Promise<void> {
+  const event = (
+    await db.select().from(schema.mpEvents).where(eq(schema.mpEvents.id, input.eventId)).limit(1)
+  )[0];
+  if (!event) return;
+  const publicBase = import.meta.env.PUBLIC_SITE_URL ?? 'https://www.model-pickleball.com';
+  const name = `${input.firstName ?? ''} ${input.lastName ?? ''}`.trim() || null;
+  await sendTicketEmail({
+    toEmail: input.email,
+    toName: name,
+    eventTitle: event.title,
+    eventDate: new Date(event.startsAt).toLocaleString(undefined, {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    }),
+    tier: input.tier ?? 'general',
+    qrToken,
+    publicScanUrl: `${publicBase}/checkin/${qrToken}`,
+  });
 }

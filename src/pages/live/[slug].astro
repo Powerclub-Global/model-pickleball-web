@@ -1,5 +1,5 @@
 ---
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, and, inArray, desc } from 'drizzle-orm';
 import { db, schema } from '~/lib/db/client';
 import HlsPlayer from '~/components/live/HlsPlayer';
 import LiveOverlay from '~/components/live/LiveOverlay';
@@ -22,6 +22,9 @@ if (!eventRow) {
   return new Response('Event not found', { status: 404 });
 }
 
+// Prefer a live stream; fall back to the most recent ended stream so the page
+// becomes a VOD replay after broadcast. CF Stream reuses the same UID for the
+// VOD asset, so playback_url stays valid.
 const streamRow = (
   await db
     .select()
@@ -29,13 +32,15 @@ const streamRow = (
     .where(
       and(
         eq(schema.mpStreams.eventId, eventRow.id),
-        inArray(schema.mpStreams.state, ['live', 'idle']),
+        inArray(schema.mpStreams.state, ['live', 'idle', 'ended']),
       ),
     )
+    .orderBy(desc(schema.mpStreams.createdAt))
     .limit(1)
 )[0];
 
 const isLive = streamRow?.state === 'live' && !!streamRow.playbackUrl;
+const isVod = streamRow?.state === 'ended' && !!streamRow.playbackUrl;
 const startsAtLabel = new Date(eventRow.startsAt).toLocaleString(undefined, {
   dateStyle: 'long',
   timeStyle: 'short',
@@ -59,6 +64,13 @@ const startsAtLabel = new Date(eventRow.startsAt).toLocaleString(undefined, {
           <div class="w-full max-w-5xl aspect-video relative">
             <HlsPlayer client:load src={streamRow!.playbackUrl!} />
             <LiveOverlay client:load streamId={streamRow!.id} />
+          </div>
+        ) : isVod ? (
+          <div class="w-full max-w-5xl">
+            <p class="text-[10px] uppercase tracking-widest text-white/40 mb-2">Replay</p>
+            <div class="aspect-video">
+              <HlsPlayer client:load src={streamRow!.playbackUrl!} />
+            </div>
           </div>
         ) : (
           <div class="text-center max-w-md">
