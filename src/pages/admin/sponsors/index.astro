@@ -1,0 +1,123 @@
+---
+import { asc, eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const [events, sponsors] = await Promise.all([
+  db.select().from(schema.mpEvents).orderBy(asc(schema.mpEvents.startsAt)),
+  db
+    .select({
+      id: schema.mpSponsors.id,
+      name: schema.mpSponsors.name,
+      tier: schema.mpSponsors.tier,
+      ordinal: schema.mpSponsors.ordinal,
+      logoUrl: schema.mpSponsors.logoUrl,
+      eventTitle: schema.mpEvents.title,
+      eventId: schema.mpEvents.id,
+    })
+    .from(schema.mpSponsors)
+    .leftJoin(schema.mpEvents, eq(schema.mpEvents.id, schema.mpSponsors.eventId))
+    .orderBy(asc(schema.mpEvents.startsAt), asc(schema.mpSponsors.ordinal)),
+]);
+---
+
+<AdminLayout title="Sponsors">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New sponsor</h2>
+    {events.length === 0 ? (
+      <p class="text-xs text-amber-400">
+        Create an <a href="/admin/events" class="underline">event</a> first.
+      </p>
+    ) : (
+      <form method="POST" action="/api/admin/sponsors" class="grid md:grid-cols-2 gap-4">
+        <label>
+          <span class="mp-label">Event</span>
+          <select name="event_id" required class="mp-input">
+            {events.map((e) => (
+              <option value={e.id}>{e.title}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span class="mp-label">Tier</span>
+          <select name="tier" required class="mp-input">
+            <option value="title">title</option>
+            <option value="presenting" selected>presenting</option>
+            <option value="court">court</option>
+            <option value="gifting">gifting</option>
+          </select>
+        </label>
+        <label class="md:col-span-2">
+          <span class="mp-label">Name</span>
+          <input name="name" required class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Logo URL</span>
+          <input type="url" name="logo_url" placeholder="https://" class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Link URL</span>
+          <input type="url" name="link_url" placeholder="https://" class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Ordinal (display order)</span>
+          <input type="number" name="ordinal" min="0" value="0" class="mp-input" />
+        </label>
+        <div class="md:col-span-2">
+          <button type="submit" class="mp-btn">Create sponsor</button>
+        </div>
+      </form>
+    )}
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Event</th>
+        <th>Tier</th>
+        <th>Name</th>
+        <th>#</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {sponsors.length === 0 && (
+        <tr>
+          <td colspan="5" class="text-white/40 italic py-4">No sponsors yet.</td>
+        </tr>
+      )}
+      {sponsors.map((s) => (
+        <tr>
+          <td class="text-white/60 text-xs">{s.eventTitle ?? '—'}</td>
+          <td class="text-xs uppercase tracking-wide">{s.tier}</td>
+          <td class="font-semibold">
+            {s.logoUrl ? (
+              <span class="flex items-center gap-2">
+                <img src={s.logoUrl} alt="" class="h-6 w-6 object-contain" />
+                {s.name}
+              </span>
+            ) : (
+              s.name
+            )}
+          </td>
+          <td class="text-xs text-white/40 font-mono">{s.ordinal}</td>
+          <td class="text-right">
+            <form
+              method="POST"
+              action={`/api/admin/sponsors/${s.id}`}
+              onsubmit="return confirm('Delete sponsor?')"
+              class="inline"
+            >
+              <input type="hidden" name="_method" value="DELETE" />
+              <button type="submit" class="text-xs text-rose-400 hover:text-rose-300">
+                Delete
+              </button>
+            </form>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

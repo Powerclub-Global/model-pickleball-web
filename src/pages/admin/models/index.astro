@@ -60,12 +60,13 @@ const models = await db
         <th>Stage</th>
         <th>Agency</th>
         <th>Status</th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
       {models.length === 0 && (
         <tr>
-          <td colspan="4" class="text-white/40 italic py-4">No models yet.</td>
+          <td colspan="5" class="text-white/40 italic py-4">No models yet.</td>
         </tr>
       )}
       {models.map((m) => (
@@ -74,6 +75,19 @@ const models = await db
           <td class="text-white/70">{m.stageName ?? '—'}</td>
           <td class="text-white/60 text-xs">{m.agency ?? '—'}</td>
           <td class="text-xs uppercase tracking-wide">{m.status}</td>
+          <td class="text-right">
+            <form
+              method="POST"
+              action={`/api/admin/models/${m.id}`}
+              onsubmit="return confirm('Delete model?')"
+              class="inline"
+            >
+              <input type="hidden" name="_method" value="DELETE" />
+              <button type="submit" class="text-xs text-rose-400 hover:text-rose-300">
+                Delete
+              </button>
+            </form>
+          </td>
         </tr>
       ))}
     </tbody>

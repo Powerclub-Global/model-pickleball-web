@@ -5,6 +5,7 @@ import {
   ok,
   parseJson,
   serverError,
+  requireTurnstile,
   turnstileTokenFromHeaders,
 } from '~/lib/api/handler';
 import { mediaSchema } from '~/lib/validators/forms';
@@ -12,6 +13,8 @@ import { mediaSchema } from '~/lib/validators/forms';
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
+  const turnstileFail = await requireTurnstile(request);
+  if (turnstileFail) return turnstileFail;
   const parsed = await parseJson(request, mediaSchema);
   if (!parsed.ok) return parsed.response;
   const id = uuid();

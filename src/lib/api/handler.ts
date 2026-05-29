@@ -84,4 +84,19 @@ export function turnstileTokenFromHeaders(headers: Headers): string | null {
   return headers.get('cf-turnstile-token');
 }
 
+/**
+ * Wrap the start of a form POST endpoint with Turnstile verification.
+ * Returns either a 401 Response (caller returns it directly) or null if
+ * verification passed (or TURNSTILE_SECRET is unset, dev mode).
+ */
+export async function requireTurnstile(request: Request): Promise<Response | null> {
+  const { verifyTurnstile } = await import('~/lib/forms/turnstile');
+  const token = turnstileTokenFromHeaders(request.headers);
+  const result = await verifyTurnstile(token);
+  if (!result.ok) {
+    return json({ ok: false, error: 'turnstile_failed', detail: result.error }, 401);
+  }
+  return null;
+}
+
 export type { APIRoute };
