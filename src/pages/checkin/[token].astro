@@ -1,0 +1,92 @@
+---
+import { eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+
+export const prerender = false;
+
+const { token } = Astro.params;
+if (!token) return new Response('token required', { status: 400 });
+
+const attendee = (
+  await db
+    .select()
+    .from(schema.mpAttendee)
+    .where(eq(schema.mpAttendee.qrToken, token))
+    .limit(1)
+)[0];
+
+if (!attendee) {
+  return new Response(null, { status: 404 });
+}
+
+const event = (
+  await db
+    .select()
+    .from(schema.mpEvents)
+    .where(eq(schema.mpEvents.id, attendee.eventId))
+    .limit(1)
+)[0];
+
+let justCheckedIn = false;
+if (Astro.request.method === 'POST') {
+  if (!attendee.checkedInAt) {
+    const now = Date.now();
+    await db
+      .update(schema.mpAttendee)
+      .set({ checkedInAt: now })
+      .where(eq(schema.mpAttendee.id, attendee.id));
+    attendee.checkedInAt = now;
+    justCheckedIn = true;
+  }
+}
+
+const alreadyCheckedIn = !!attendee.checkedInAt && !justCheckedIn;
+const eventDate = event
+  ? new Date(event.startsAt).toLocaleString(undefined, {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    })
+  : '';
+const name = `${attendee.firstName ?? ''} ${attendee.lastName ?? ''}`.trim() || attendee.email;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Check-in · {event?.title ?? 'Model Pickleball'}</title>
+  </head>
+  <body class="bg-zinc-950 text-white min-h-screen flex items-center justify-center font-sans p-6">
+    <div class="max-w-sm w-full bg-zinc-900 border border-white/10 rounded-xl p-8 text-center">
+      <p class="text-[10px] uppercase tracking-widest text-white/40">Your ticket</p>
+      <h1 class="text-xl font-semibold mt-1">{event?.title ?? 'Model Pickleball'}</h1>
+      <p class="text-sm text-white/60 mt-1">{eventDate}</p>
+
+      <div class="my-6 py-4 border-y border-white/10">
+        <p class="text-lg font-semibold">{name}</p>
+        <p class="text-xs uppercase tracking-wide text-white/50">{attendee.tier}</p>
+      </div>
+
+      {justCheckedIn ? (
+        <p class="text-emerald-400 font-semibold">✓ You're checked in. Enjoy the show.</p>
+      ) : alreadyCheckedIn ? (
+        <p class="text-amber-400">
+          Already checked in
+          {attendee.checkedInAt ? ` at ${new Date(attendee.checkedInAt).toLocaleTimeString()}` : ''}.
+        </p>
+      ) : (
+        <form method="POST">
+          <button
+            type="submit"
+            class="w-full py-3 bg-pink-500 hover:bg-pink-400 rounded text-sm font-semibold"
+          >
+            Tap to check in
+          </button>
+          <p class="text-xs text-white/40 mt-3">
+            Or hand this screen to staff at the door.
+          </p>
+        </form>
+      )}
+    </div>
+  </body>
+</html>

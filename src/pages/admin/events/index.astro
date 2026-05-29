@@ -1,0 +1,118 @@
+---
+import { desc } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const events = await db
+  .select()
+  .from(schema.mpEvents)
+  .orderBy(desc(schema.mpEvents.startsAt));
+---
+
+<AdminLayout title="Events">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New event</h2>
+    <form method="POST" action="/api/admin/events" class="grid md:grid-cols-2 gap-4">
+      <label>
+        <span class="mp-label">Slug</span>
+        <input
+          name="slug"
+          required
+          pattern="[a-z0-9-]+"
+          placeholder="miami-2026-11-29"
+          class="mp-input"
+        />
+      </label>
+      <label>
+        <span class="mp-label">Title</span>
+        <input name="title" required class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Starts at (unix ms)</span>
+        <input
+          type="number"
+          name="starts_at"
+          required
+          placeholder={String(Date.now())}
+          class="mp-input"
+        />
+      </label>
+      <label>
+        <span class="mp-label">Ends at (optional)</span>
+        <input type="number" name="ends_at" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Status</span>
+        <select name="status" required class="mp-input">
+          <option value="draft">draft</option>
+          <option value="announced" selected>announced</option>
+          <option value="live">live</option>
+          <option value="completed">completed</option>
+          <option value="archived">archived</option>
+        </select>
+      </label>
+      <label>
+        <span class="mp-label">Ticket URL (optional)</span>
+        <input type="url" name="ticket_url" placeholder="https://" class="mp-input" />
+      </label>
+      <label class="md:col-span-2">
+        <span class="mp-label">Hero image URL (optional)</span>
+        <input type="url" name="hero_image_url" placeholder="https://" class="mp-input" />
+      </label>
+      <div class="md:col-span-2">
+        <button type="submit" class="mp-btn">Create event</button>
+      </div>
+    </form>
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Slug</th>
+        <th>Status</th>
+        <th>Starts</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {events.length === 0 && (
+        <tr>
+          <td colspan="5" class="text-white/40 italic py-4">No events yet.</td>
+        </tr>
+      )}
+      {events.map((e) => (
+        <tr>
+          <td class="font-semibold">{e.title}</td>
+          <td class="text-white/60 font-mono text-xs">{e.slug}</td>
+          <td><span class="text-xs uppercase tracking-wide">{e.status}</span></td>
+          <td class="text-white/60 text-xs">
+            {new Date(e.startsAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+          </td>
+          <td class="text-right text-xs">
+            <a class="text-pink-400 hover:text-pink-300 mr-3" href={`/admin/operator/${e.slug}`}>
+              Operator →
+            </a>
+            <a class="text-pink-400 hover:text-pink-300 mr-3" href={`/admin/checkin/${e.slug}`}>
+              Check-in →
+            </a>
+            <a class="text-white/60 hover:text-white mr-3" href={`/live/${e.slug}`}>Live →</a>
+            <form
+              method="POST"
+              action={`/api/admin/events/${e.id}`}
+              onsubmit="return confirm('Delete event? This will cascade to streams + looks + attendees + sponsors.')"
+              class="inline"
+            >
+              <input type="hidden" name="_method" value="DELETE" />
+              <button type="submit" class="text-rose-400 hover:text-rose-300">
+                Delete
+              </button>
+            </form>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

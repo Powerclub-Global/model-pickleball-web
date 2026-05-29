@@ -1,0 +1,95 @@
+---
+import { asc } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const models = await db
+  .select()
+  .from(schema.mpModel)
+  .orderBy(asc(schema.mpModel.lastName), asc(schema.mpModel.firstName));
+---
+
+<AdminLayout title="Models">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New model</h2>
+    <form method="POST" action="/api/admin/models" class="grid md:grid-cols-2 gap-4">
+      <label>
+        <span class="mp-label">First name</span>
+        <input name="first_name" required class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Last name</span>
+        <input name="last_name" required class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Stage name</span>
+        <input name="stage_name" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Agency</span>
+        <input name="agency" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Email</span>
+        <input type="email" name="email" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Phone</span>
+        <input type="tel" name="phone" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Status</span>
+        <select name="status" required class="mp-input">
+          <option value="prospect" selected>prospect</option>
+          <option value="confirmed">confirmed</option>
+          <option value="alumni">alumni</option>
+        </select>
+      </label>
+      <div class="md:col-span-2">
+        <button type="submit" class="mp-btn">Create model</button>
+      </div>
+    </form>
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Stage</th>
+        <th>Agency</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {models.length === 0 && (
+        <tr>
+          <td colspan="5" class="text-white/40 italic py-4">No models yet.</td>
+        </tr>
+      )}
+      {models.map((m) => (
+        <tr>
+          <td class="font-semibold">{m.firstName} {m.lastName}</td>
+          <td class="text-white/70">{m.stageName ?? '—'}</td>
+          <td class="text-white/60 text-xs">{m.agency ?? '—'}</td>
+          <td class="text-xs uppercase tracking-wide">{m.status}</td>
+          <td class="text-right">
+            <form
+              method="POST"
+              action={`/api/admin/models/${m.id}`}
+              onsubmit="return confirm('Delete model?')"
+              class="inline"
+            >
+              <input type="hidden" name="_method" value="DELETE" />
+              <button type="submit" class="text-xs text-rose-400 hover:text-rose-300">
+                Delete
+              </button>
+            </form>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

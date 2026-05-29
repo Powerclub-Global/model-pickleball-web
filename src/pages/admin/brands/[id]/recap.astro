@@ -1,0 +1,111 @@
+---
+import { eq, sql } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const brandId = Astro.params.id;
+if (!brandId) return new Response('id required', { status: 400 });
+
+const brand = (
+  await db.select().from(schema.mpBrand).where(eq(schema.mpBrand.id, brandId)).limit(1)
+)[0];
+if (!brand) return new Response('Brand not found', { status: 404 });
+
+// Per-piece attribution: roll up mp_shopping_event by piece through the
+// mp_piece_appearance → mp_piece → mp_collection → mp_brand chain.
+const perPiece = await db
+  .select({
+    pieceId: schema.mpPiece.id,
+    pieceName: schema.mpPiece.name,
+    priceCents: schema.mpPiece.priceCents,
+    views: sql<number>`SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'view' THEN 1 ELSE 0 END)`,
+    taps: sql<number>`SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'tap' THEN 1 ELSE 0 END)`,
+    adds: sql<number>`SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'add_to_cart' THEN 1 ELSE 0 END)`,
+    checkouts: sql<number>`SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'checkout_start' THEN 1 ELSE 0 END)`,
+    orders: sql<number>`SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'order_placed' THEN 1 ELSE 0 END)`,
+    gmvCents: sql<number>`COALESCE(SUM(CASE WHEN ${schema.mpShoppingEvent.kind} = 'order_placed' THEN ${schema.mpShoppingEvent.valueCents} ELSE 0 END), 0)`,
+  })
+  .from(schema.mpShoppingEvent)
+  .innerJoin(
+    schema.mpPieceAppearance,
+    eq(schema.mpPieceAppearance.id, schema.mpShoppingEvent.appearanceId),
+  )
+  .innerJoin(schema.mpPiece, eq(schema.mpPiece.id, schema.mpPieceAppearance.pieceId))
+  .innerJoin(schema.mpCollection, eq(schema.mpCollection.id, schema.mpPiece.collectionId))
+  .where(eq(schema.mpCollection.brandId, brandId))
+  .groupBy(schema.mpPiece.id);
+
+const totals = perPiece.reduce(
+  (acc, r) => {
+    acc.views += Number(r.views ?? 0);
+    acc.taps += Number(r.taps ?? 0);
+    acc.adds += Number(r.adds ?? 0);
+    acc.checkouts += Number(r.checkouts ?? 0);
+    acc.orders += Number(r.orders ?? 0);
+    acc.gmvCents += Number(r.gmvCents ?? 0);
+    return acc;
+  },
+  { views: 0, taps: 0, adds: 0, checkouts: 0, orders: 0, gmvCents: 0 },
+);
+
+const fmt = (cents: number) => `$${(cents / 100).toFixed(0)}`;
+---
+
+<AdminLayout
+  title={`Recap — ${brand.name}`}
+  crumbs={[
+    { label: 'Brands', href: '/admin/brands' },
+    { label: brand.name, href: `/admin/brands` },
+    { label: 'Recap' },
+  ]}
+>
+  <section class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6">
+    {[
+      { label: 'Views', value: totals.views },
+      { label: 'Taps', value: totals.taps },
+      { label: 'Adds', value: totals.adds },
+      { label: 'Checkouts', value: totals.checkouts },
+      { label: 'Orders', value: totals.orders },
+      { label: 'GMV', value: fmt(totals.gmvCents) },
+    ].map((m) => (
+      <div class="mp-card text-center">
+        <p class="text-[10px] uppercase tracking-widest text-white/40">{m.label}</p>
+        <p class="text-xl font-semibold mt-1">{m.value}</p>
+      </div>
+    ))}
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Piece</th>
+        <th>Views</th>
+        <th>Taps</th>
+        <th>Adds</th>
+        <th>Orders</th>
+        <th>GMV</th>
+      </tr>
+    </thead>
+    <tbody>
+      {perPiece.length === 0 && (
+        <tr>
+          <td colspan="6" class="text-white/40 italic py-4">
+            No shopping events yet for this brand. Once a stream runs and viewers tap pieces, the attribution rollup populates here.
+          </td>
+        </tr>
+      )}
+      {perPiece.map((r) => (
+        <tr>
+          <td class="font-semibold">{r.pieceName}</td>
+          <td>{r.views}</td>
+          <td>{r.taps}</td>
+          <td>{r.adds}</td>
+          <td>{r.orders}</td>
+          <td>{fmt(Number(r.gmvCents ?? 0))}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

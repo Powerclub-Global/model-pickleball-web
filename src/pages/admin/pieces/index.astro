@@ -1,0 +1,120 @@
+---
+import { asc, eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const focusCollection = Astro.url.searchParams.get('collection');
+
+const collections = await db
+  .select({
+    id: schema.mpCollection.id,
+    name: schema.mpCollection.name,
+    brandName: schema.mpBrand.name,
+  })
+  .from(schema.mpCollection)
+  .leftJoin(schema.mpBrand, eq(schema.mpBrand.id, schema.mpCollection.brandId))
+  .orderBy(asc(schema.mpBrand.name), asc(schema.mpCollection.name));
+
+const pieces = focusCollection
+  ? await db
+      .select({
+        id: schema.mpPiece.id,
+        name: schema.mpPiece.name,
+        priceCents: schema.mpPiece.priceCents,
+        shopifyProductId: schema.mpPiece.shopifyProductId,
+        thumbnailUrl: schema.mpPiece.thumbnailUrl,
+        collectionName: schema.mpCollection.name,
+      })
+      .from(schema.mpPiece)
+      .leftJoin(schema.mpCollection, eq(schema.mpCollection.id, schema.mpPiece.collectionId))
+      .where(eq(schema.mpPiece.collectionId, focusCollection))
+  : await db
+      .select({
+        id: schema.mpPiece.id,
+        name: schema.mpPiece.name,
+        priceCents: schema.mpPiece.priceCents,
+        shopifyProductId: schema.mpPiece.shopifyProductId,
+        thumbnailUrl: schema.mpPiece.thumbnailUrl,
+        collectionName: schema.mpCollection.name,
+      })
+      .from(schema.mpPiece)
+      .leftJoin(schema.mpCollection, eq(schema.mpCollection.id, schema.mpPiece.collectionId))
+      .orderBy(asc(schema.mpCollection.name), asc(schema.mpPiece.name));
+---
+
+<AdminLayout title="Pieces" crumbs={[{ label: 'Pieces' }]}>
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New piece</h2>
+    {collections.length === 0 ? (
+      <p class="text-xs text-amber-400">
+        No collections yet — <a href="/admin/collections" class="underline">create one first</a>.
+      </p>
+    ) : (
+      <form method="POST" action="/api/admin/pieces" class="grid md:grid-cols-2 gap-4">
+        <label>
+          <span class="mp-label">Collection</span>
+          <select name="collection_id" required class="mp-input">
+            {collections.map((c) => (
+              <option value={c.id} selected={focusCollection === c.id}>
+                {c.brandName ?? '?'} — {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span class="mp-label">Name</span>
+          <input name="name" required class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Price (cents)</span>
+          <input type="number" name="price_cents" min="0" class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Thumbnail URL</span>
+          <input type="url" name="thumbnail_url" placeholder="https://" class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Shopify product ID</span>
+          <input name="shopify_product_id" class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Shopify variant ID</span>
+          <input name="shopify_variant_id" class="mp-input" />
+        </label>
+        <div class="md:col-span-2">
+          <button type="submit" class="mp-btn">Create piece</button>
+        </div>
+      </form>
+    )}
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Collection</th>
+        <th>Piece</th>
+        <th>Price</th>
+        <th>Shopify</th>
+      </tr>
+    </thead>
+    <tbody>
+      {pieces.length === 0 && (
+        <tr>
+          <td colspan="4" class="text-white/40 italic py-4">No pieces yet.</td>
+        </tr>
+      )}
+      {pieces.map((p) => (
+        <tr>
+          <td class="text-white/60 text-xs">{p.collectionName ?? '—'}</td>
+          <td class="font-semibold">{p.name}</td>
+          <td class="text-white/70 text-xs">
+            {p.priceCents != null ? `$${(p.priceCents / 100).toFixed(2)}` : '—'}
+          </td>
+          <td class="font-mono text-xs text-white/40">{p.shopifyProductId ?? '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

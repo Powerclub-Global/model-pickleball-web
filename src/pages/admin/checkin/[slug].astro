@@ -1,0 +1,51 @@
+---
+import { eq, and, count, isNotNull } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+import CheckinConsole from '~/components/admin/CheckinConsole';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+if (!slug) return new Response('Event slug required', { status: 400 });
+
+const event = (
+  await db.select().from(schema.mpEvents).where(eq(schema.mpEvents.slug, slug)).limit(1)
+)[0];
+if (!event) return new Response('Event not found', { status: 404 });
+
+const [totalRows, checkedRows] = await Promise.all([
+  db
+    .select({ count: count() })
+    .from(schema.mpAttendee)
+    .where(eq(schema.mpAttendee.eventId, event.id)),
+  db
+    .select({ count: count() })
+    .from(schema.mpAttendee)
+    .where(and(eq(schema.mpAttendee.eventId, event.id), isNotNull(schema.mpAttendee.checkedInAt))),
+]);
+
+const total = totalRows[0].count;
+const checked = checkedRows[0].count;
+---
+
+<AdminLayout
+  title={`Check-in · ${event.title}`}
+  crumbs={[
+    { label: 'Events', href: '/admin/events' },
+    { label: event.title, href: `/admin/operator/${event.slug}` },
+    { label: 'Check-in' },
+  ]}
+>
+  <div class="flex items-center gap-4 mb-4 text-sm text-white/70">
+    <span>
+      <span class="font-semibold text-white">{checked}</span> / {total} checked in
+    </span>
+    {total > 0 && (
+      <span class="text-xs text-white/40">
+        {Math.round((checked / total) * 100)}%
+      </span>
+    )}
+  </div>
+  <CheckinConsole client:load eventSlug={event.slug} eventId={event.id} />
+</AdminLayout>

@@ -1,5 +1,3 @@
-const API_BASE = import.meta.env.PUBLIC_API_BASE || 'http://localhost:3012';
-
 export type FormKey =
   | 'model-registration'
   | 'agency'
@@ -11,14 +9,14 @@ export type FormKey =
   | 'contact';
 
 const FORM_PATHS: Record<FormKey, string> = {
-  'model-registration': '/api/public/model-pickleball/registrations/model',
-  agency: '/api/public/model-pickleball/registrations/agency',
-  'brand-inquiry': '/api/public/model-pickleball/inquiries/brand',
-  'sponsor-inquiry': '/api/public/model-pickleball/inquiries/sponsor',
-  'media-credentials': '/api/public/model-pickleball/inquiries/media',
-  'venue-inquiry': '/api/public/model-pickleball/inquiries/venue',
-  newsletter: '/api/public/model-pickleball/newsletter',
-  contact: '/api/public/model-pickleball/contact',
+  'model-registration': '/api/register/model',
+  agency: '/api/register/agency',
+  'brand-inquiry': '/api/inquiry/brand',
+  'sponsor-inquiry': '/api/inquiry/sponsor',
+  'media-credentials': '/api/inquiry/media',
+  'venue-inquiry': '/api/inquiry/venue',
+  newsletter: '/api/newsletter',
+  contact: '/api/contact',
 };
 
 export async function submitForm<T extends Record<string, unknown>>(
@@ -27,7 +25,7 @@ export async function submitForm<T extends Record<string, unknown>>(
   turnstileToken?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const res = await fetch(`${API_BASE}${FORM_PATHS[key]}`, {
+    const res = await fetch(FORM_PATHS[key], {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

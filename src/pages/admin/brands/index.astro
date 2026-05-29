@@ -1,0 +1,87 @@
+---
+import { asc } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const brands = await db.select().from(schema.mpBrand).orderBy(asc(schema.mpBrand.name));
+---
+
+<AdminLayout title="Brands">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New brand</h2>
+    <form method="POST" action="/api/admin/brands" class="grid md:grid-cols-2 gap-4">
+      <label class="md:col-span-2">
+        <span class="mp-label">Name</span>
+        <input name="name" required class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Contact email</span>
+        <input type="email" name="contact_email" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Tier</span>
+        <select name="tier" class="mp-input">
+          <option value="">(none)</option>
+          <option value="title">title</option>
+          <option value="presenting">presenting</option>
+          <option value="court">court</option>
+          <option value="gifting">gifting</option>
+        </select>
+      </label>
+      <label>
+        <span class="mp-label">Shopify domain</span>
+        <input name="shopify_domain" placeholder="cool-brand.myshopify.com" class="mp-input" />
+      </label>
+      <label>
+        <span class="mp-label">Shopify storefront token</span>
+        <input name="shopify_storefront_token" type="password" class="mp-input" />
+      </label>
+      <div class="md:col-span-2">
+        <button type="submit" class="mp-btn">Create brand</button>
+      </div>
+    </form>
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Tier</th>
+        <th>Shopify</th>
+        <th>Contact</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {brands.length === 0 && (
+        <tr>
+          <td colspan="5" class="text-white/40 italic py-4">No brands yet.</td>
+        </tr>
+      )}
+      {brands.map((b) => (
+        <tr>
+          <td class="font-semibold">{b.name}</td>
+          <td class="text-xs uppercase tracking-wide">{b.tier ?? '—'}</td>
+          <td class="text-white/60 font-mono text-xs">{b.shopifyDomain ?? '—'}</td>
+          <td class="text-white/60 text-xs">{b.contactEmail ?? '—'}</td>
+          <td class="text-right text-xs">
+            <a href={`/admin/brands/${b.id}/recap`} class="text-pink-400 hover:text-pink-300 mr-3">
+              Recap →
+            </a>
+            <form
+              method="POST"
+              action={`/api/admin/brands/${b.id}`}
+              onsubmit="return confirm('Delete brand? Their collections + pieces stay but will lose their parent ref.')"
+              class="inline"
+            >
+              <input type="hidden" name="_method" value="DELETE" />
+              <button type="submit" class="text-rose-400 hover:text-rose-300">Delete</button>
+            </form>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>

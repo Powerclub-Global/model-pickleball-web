@@ -1,0 +1,105 @@
+---
+import { asc, eq } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+import AdminLayout from '~/layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const [events, models, looks] = await Promise.all([
+  db.select().from(schema.mpEvents).orderBy(asc(schema.mpEvents.startsAt)),
+  db
+    .select()
+    .from(schema.mpModel)
+    .orderBy(asc(schema.mpModel.lastName), asc(schema.mpModel.firstName)),
+  db
+    .select({
+      id: schema.mpLook.id,
+      ordinal: schema.mpLook.ordinal,
+      eventTitle: schema.mpEvents.title,
+      eventSlug: schema.mpEvents.slug,
+      modelFirstName: schema.mpModel.firstName,
+      modelLastName: schema.mpModel.lastName,
+      modelStageName: schema.mpModel.stageName,
+    })
+    .from(schema.mpLook)
+    .leftJoin(schema.mpEvents, eq(schema.mpEvents.id, schema.mpLook.eventId))
+    .leftJoin(schema.mpModel, eq(schema.mpModel.id, schema.mpLook.modelId))
+    .orderBy(asc(schema.mpEvents.slug), asc(schema.mpLook.ordinal)),
+]);
+---
+
+<AdminLayout title="Looks">
+  <section class="mp-card mb-6">
+    <h2 class="text-sm font-semibold mb-3">New look</h2>
+    {events.length === 0 || models.length === 0 ? (
+      <p class="text-xs text-amber-400">
+        Need at least one <a href="/admin/events" class="underline">event</a> and one{' '}
+        <a href="/admin/models" class="underline">model</a> first.
+      </p>
+    ) : (
+      <form method="POST" action="/api/admin/looks" class="grid md:grid-cols-2 gap-4">
+        <label>
+          <span class="mp-label">Event</span>
+          <select name="event_id" required class="mp-input">
+            {events.map((e) => (
+              <option value={e.id}>{e.title}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span class="mp-label">Model</span>
+          <select name="model_id" required class="mp-input">
+            {models.map((m) => (
+              <option value={m.id}>
+                {m.stageName ?? `${m.firstName} ${m.lastName}`.trim()}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span class="mp-label">Ordinal (1, 2, 3 …)</span>
+          <input type="number" name="ordinal" min="1" required class="mp-input" />
+        </label>
+        <label>
+          <span class="mp-label">Notes</span>
+          <input name="notes" placeholder="Opener / Finale / Reveal" class="mp-input" />
+        </label>
+        <div class="md:col-span-2">
+          <button type="submit" class="mp-btn">Create look</button>
+        </div>
+      </form>
+    )}
+  </section>
+
+  <table class="mp-table">
+    <thead>
+      <tr>
+        <th>Event</th>
+        <th>#</th>
+        <th>Model</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {looks.length === 0 && (
+        <tr>
+          <td colspan="4" class="text-white/40 italic py-4">No looks yet.</td>
+        </tr>
+      )}
+      {looks.map((l) => (
+        <tr>
+          <td class="text-white/60 text-xs">{l.eventTitle ?? '—'}</td>
+          <td class="text-white/40 font-mono">{l.ordinal}</td>
+          <td class="font-semibold">
+            {l.modelStageName ?? `${l.modelFirstName ?? ''} ${l.modelLastName ?? ''}`.trim()}
+          </td>
+          <td class="text-right text-xs">
+            <a class="text-pink-400 hover:text-pink-300" href={`/admin/looks/${l.id}`}>
+              Pieces →
+            </a>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</AdminLayout>
