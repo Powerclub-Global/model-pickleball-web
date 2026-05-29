@@ -1,0 +1,53 @@
+---
+import { isAdminAuthenticated } from '~/lib/admin/auth';
+
+export const prerender = false;
+
+if (await isAdminAuthenticated(Astro.cookies)) {
+  const next = Astro.url.searchParams.get('next') ?? '/admin';
+  return Astro.redirect(next);
+}
+
+const err = Astro.url.searchParams.has('err');
+const next = Astro.url.searchParams.get('next') ?? '/admin';
+const adminConfigured = !!import.meta.env.ADMIN_PASSWORD && !!import.meta.env.ADMIN_SESSION_SECRET;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin — Sign in</title>
+  </head>
+  <body class="bg-zinc-950 text-white min-h-screen flex items-center justify-center font-sans">
+    <form
+      method="POST"
+      action={`/api/admin/login?next=${encodeURIComponent(next)}`}
+      class="w-full max-w-sm p-6 bg-zinc-900 rounded-lg space-y-4 border border-white/10"
+    >
+      <h1 class="text-lg font-semibold">Model Pickleball — Admin</h1>
+      {!adminConfigured && (
+        <p class="text-xs text-amber-400">
+          ADMIN_PASSWORD or ADMIN_SESSION_SECRET not set. Auth is failing closed.
+        </p>
+      )}
+      <label class="block text-sm">
+        <span class="text-white/60">Password</span>
+        <input
+          type="password"
+          name="password"
+          required
+          autofocus
+          class="mt-1 block w-full bg-zinc-800 border border-white/10 rounded px-3 py-2 text-sm"
+        />
+      </label>
+      {err && <p class="text-xs text-rose-400">Invalid password.</p>}
+      <button
+        type="submit"
+        class="w-full py-2 bg-pink-500 hover:bg-pink-400 rounded text-sm font-semibold"
+      >
+        Sign in
+      </button>
+    </form>
+  </body>
+</html>

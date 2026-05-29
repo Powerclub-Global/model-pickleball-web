@@ -1,0 +1,90 @@
+---
+import { eq, count } from 'drizzle-orm';
+import { db, schema } from '~/lib/db/client';
+
+export const prerender = false;
+
+const [events, brands, models, looks] = await Promise.all([
+  db.select({ count: count() }).from(schema.mpEvents),
+  db.select({ count: count() }).from(schema.mpBrand),
+  db.select({ count: count() }).from(schema.mpModel),
+  db.select({ count: count() }).from(schema.mpLook),
+]);
+
+const upcoming = await db
+  .select({
+    id: schema.mpEvents.id,
+    slug: schema.mpEvents.slug,
+    title: schema.mpEvents.title,
+    status: schema.mpEvents.status,
+    startsAt: schema.mpEvents.startsAt,
+  })
+  .from(schema.mpEvents)
+  .where(eq(schema.mpEvents.status, 'announced'))
+  .limit(10);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Model Pickleball</title>
+  </head>
+  <body class="bg-zinc-950 text-white min-h-screen font-sans">
+    <header class="border-b border-white/10 px-6 py-4 flex items-center justify-between">
+      <h1 class="text-lg font-semibold">Model Pickleball — Admin</h1>
+      <form method="POST" action="/api/admin/logout">
+        <button type="submit" class="text-xs text-white/60 hover:text-white">Sign out</button>
+      </form>
+    </header>
+
+    <main class="p-6 grid gap-6 max-w-5xl">
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: 'Events', value: events[0].count, href: '/admin/events' },
+          { label: 'Brands', value: brands[0].count, href: '/admin/brands' },
+          { label: 'Models', value: models[0].count, href: '/admin/models' },
+          { label: 'Looks', value: looks[0].count, href: '/admin/looks' },
+        ].map((card) => (
+          <a
+            href={card.href}
+            class="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 p-4 block"
+          >
+            <p class="text-[10px] uppercase tracking-widest text-white/40">{card.label}</p>
+            <p class="text-2xl font-semibold mt-1">{card.value}</p>
+          </a>
+        ))}
+      </section>
+
+      <section>
+        <h2 class="text-sm font-semibold mb-3 text-white/80">Upcoming events</h2>
+        {upcoming.length === 0 ? (
+          <p class="text-sm text-white/50">No announced events yet.</p>
+        ) : (
+          <ul class="grid gap-2">
+            {upcoming.map((evt) => (
+              <li class="flex items-center justify-between border border-white/10 rounded p-3">
+                <div>
+                  <p class="text-sm font-semibold">{evt.title}</p>
+                  <p class="text-xs text-white/50">
+                    {new Date(evt.startsAt).toLocaleDateString(undefined, {
+                      dateStyle: 'long',
+                    })}
+                  </p>
+                </div>
+                <div class="flex gap-3 text-xs">
+                  <a class="text-pink-400 hover:text-pink-300" href={`/admin/operator/${evt.slug}`}>
+                    Operator →
+                  </a>
+                  <a class="text-white/60 hover:text-white" href={`/live/${evt.slug}`}>
+                    Live page →
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  </body>
+</html>

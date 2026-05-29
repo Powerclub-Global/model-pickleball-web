@@ -1,5 +1,5 @@
 ---
-// TODO(Q6): gate this page with admin auth before deploying to prod.
+// Auth handled by src/middleware.ts (env-var basic, Q6 default).
 import { eq, asc, isNull, and, desc } from 'drizzle-orm';
 import { db, schema } from '~/lib/db/client';
 import MarkLiveButton from '~/components/admin/MarkLiveButton';

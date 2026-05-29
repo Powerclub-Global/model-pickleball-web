@@ -1,4 +1,4 @@
-// TODO(Q6): gate this route with admin auth before deploying to prod.
+// Auth handled by src/middleware.ts (env-var basic, Q6 default).
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '~/lib/db/client';
