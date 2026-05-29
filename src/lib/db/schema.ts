@@ -266,3 +266,51 @@ export const mpShoppingEvent = sqliteTable(
     appearanceKindIdx: index('mp_shopping_event_appearance_kind_idx').on(t.appearanceId, t.kind),
   }),
 );
+
+// ============================================================================
+// Ticketing (ARCHITECTURE.md §7)
+// ============================================================================
+
+export const mpTicketSource = sqliteTable(
+  'mp_ticket_source',
+  {
+    id: text('id').primaryKey(),
+    eventId: text('event_id')
+      .notNull()
+      .references(() => mpEvents.id),
+    platform: text('platform', { enum: ['eventbrite', 'luma', 'partiful'] }).notNull(),
+    externalId: text('external_id'),
+    webhookSecret: text('webhook_secret'),
+    createdAt: integer('created_at').notNull().default(nowMs),
+  },
+  (t) => ({
+    eventPlatformIdx: index('mp_ticket_source_event_platform_idx').on(t.eventId, t.platform),
+  }),
+);
+
+export const mpAttendee = sqliteTable(
+  'mp_attendee',
+  {
+    id: text('id').primaryKey(),
+    eventId: text('event_id')
+      .notNull()
+      .references(() => mpEvents.id),
+    email: text('email').notNull(),
+    firstName: text('first_name'),
+    lastName: text('last_name'),
+    phone: text('phone'),
+    sourcePlatform: text('source_platform', {
+      enum: ['eventbrite', 'luma', 'partiful', 'walkin', 'manual'],
+    }).notNull(),
+    sourceOrderId: text('source_order_id'),
+    tier: text('tier', { enum: ['general', 'vip', 'comp'] }).notNull().default('general'),
+    qrToken: text('qr_token').notNull().unique(),
+    checkedInAt: integer('checked_in_at'),
+    raw: text('raw'),
+    createdAt: integer('created_at').notNull().default(nowMs),
+  },
+  (t) => ({
+    eventEmailUq: uniqueIndex('mp_attendee_event_email_uq').on(t.eventId, t.email),
+    eventCheckedInIdx: index('mp_attendee_event_checkedin_idx').on(t.eventId, t.checkedInAt),
+  }),
+);
