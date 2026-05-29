@@ -1,0 +1,98 @@
+---
+type Crumb = { label: string; href?: string };
+interface Props {
+  title: string;
+  crumbs?: Crumb[];
+}
+const { title, crumbs = [] } = Astro.props as Props;
+
+const nav = [
+  { href: '/admin', label: 'Home' },
+  { href: '/admin/events', label: 'Events' },
+  { href: '/admin/brands', label: 'Brands' },
+  { href: '/admin/models', label: 'Models' },
+  { href: '/admin/collections', label: 'Collections' },
+  { href: '/admin/pieces', label: 'Pieces' },
+  { href: '/admin/looks', label: 'Looks' },
+];
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Admin</title>
+  </head>
+  <body class="bg-zinc-950 text-white min-h-screen font-sans">
+    <header class="border-b border-white/10 px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-6">
+        <a href="/admin" class="text-sm font-semibold">Model Pickleball — Admin</a>
+        <nav class="flex items-center gap-4 text-xs text-white/60">
+          {nav.map((n) => (
+            <a
+              href={n.href}
+              class:list={[
+                'hover:text-white',
+                Astro.url.pathname === n.href ||
+                (n.href !== '/admin' && Astro.url.pathname.startsWith(n.href))
+                  ? 'text-white'
+                  : '',
+              ]}
+            >
+              {n.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <form method="POST" action="/api/admin/logout">
+        <button type="submit" class="text-xs text-white/60 hover:text-white">Sign out</button>
+      </form>
+    </header>
+
+    <main class="p-6 max-w-6xl">
+      {crumbs.length > 0 && (
+        <nav class="text-xs text-white/40 mb-2 flex items-center gap-1">
+          {crumbs.map((c, i) => (
+            <>
+              {i > 0 && <span>/</span>}
+              {c.href ? (
+                <a href={c.href} class="hover:text-white">
+                  {c.label}
+                </a>
+              ) : (
+                <span>{c.label}</span>
+              )}
+            </>
+          ))}
+        </nav>
+      )}
+      <h1 class="text-xl font-semibold mb-5">{title}</h1>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @reference "tailwindcss";
+  .mp-input {
+    @apply w-full bg-zinc-800 border border-white/10 rounded px-3 py-2 text-sm;
+  }
+  .mp-label {
+    @apply block text-xs text-white/60 mb-1 uppercase tracking-wide;
+  }
+  .mp-btn {
+    @apply px-4 py-2 text-xs font-semibold uppercase tracking-wide bg-pink-500 hover:bg-pink-400 text-white rounded disabled:opacity-50;
+  }
+  .mp-card {
+    @apply rounded-lg border border-white/10 bg-white/5 p-4;
+  }
+  .mp-table {
+    @apply w-full text-sm;
+  }
+  .mp-table th {
+    @apply text-left text-[10px] uppercase tracking-widest text-white/40 font-semibold pb-2 border-b border-white/10;
+  }
+  .mp-table td {
+    @apply py-2 border-b border-white/5;
+  }
+</style>
