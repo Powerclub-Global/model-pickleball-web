@@ -6,3 +6,6 @@ dist/
 .vercel
 *.log
 .DS_Store
+
+# Local-only video for the live-simulation dev mode (huge, do not commit)
+public/local/

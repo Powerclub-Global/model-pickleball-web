@@ -10,10 +10,14 @@ export function LiveDashboard({
   initialState,
   customerSubdomain,
   fallbackLiveInputId,
+  localBroadcastUrl,
 }: {
   initialState: LiveState;
   customerSubdomain: string;
   fallbackLiveInputId: string;
+  /** When set, StreamPlayer renders a native <video> with this src instead
+   *  of the CF iframe — used by the local dev simulation mode. */
+  localBroadcastUrl?: string;
 }) {
   const [state, setState] = useState<LiveState>(initialState);
   const [now, setNow] = useState<number>(Date.now());
@@ -116,9 +120,12 @@ export function LiveDashboard({
               liveInputId={liveInputId}
               customerSubdomain={customerSubdomain}
               title={show?.title ?? "Model Pickleball Live"}
+              localBroadcastUrl={localBroadcastUrl}
             />
             <p className="font-mono tracking-widest text-[10px] text-ink-400 uppercase mt-3">
-              Source · Cloudflare Stream · 1080p · 6 Mbps
+              {localBroadcastUrl
+                ? "Source · Local simulation · MVI_1908"
+                : "Source · Cloudflare Stream · 1080p · 6 Mbps"}
             </p>
           </div>
 

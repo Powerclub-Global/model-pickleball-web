@@ -27,6 +27,11 @@ const [state, recordings] = await Promise.all([
 ]);
 
 const hasLiveShow = state.show?.status === 'LIVE';
+// Dev-only: when PUBLIC_LOCAL_BROADCAST_VIDEO_URL is set, StreamPlayer
+// loads that file (a symlink to MVI_1908_corrected) instead of the CF
+// iframe. Empty in prod.
+const localBroadcastUrl =
+  import.meta.env.PUBLIC_LOCAL_BROADCAST_VIDEO_URL || undefined;
 ---
 
 <BaseLayout
@@ -39,6 +44,7 @@ const hasLiveShow = state.show?.status === 'LIVE';
       initialState={state}
       customerSubdomain={liveConfig.customerSubdomain}
       fallbackLiveInputId={liveConfig.liveInputId}
+      localBroadcastUrl={localBroadcastUrl}
     />
   ) : (
     <OffAirHero client:load nextShow={state.next_show} />
